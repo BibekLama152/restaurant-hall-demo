@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Tibetan Restaurant Demo — step inside the hall, tap a counter menu, watch your order land on the TV. Portfolio demo concept.">
+<meta name="theme-color" content="#080605">
+<meta property="og:title" content="Tibetan Restaurant Demo — Hall Demo">
+<meta property="og:description" content="Step inside the hall, tap a counter menu, and watch your order land on the TV.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/images/cover/cover-momo.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="1028">
+<meta property="og:image:alt" content="Painted steaming momo with a small red heart at its knot">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Tibetan Restaurant Demo — Hall Demo">
+<meta name="twitter:description" content="Step inside the hall, tap a counter menu, and watch your order land on the TV.">
+<meta name="twitter:image" content="assets/images/cover/cover-momo.jpg">
+<meta name="twitter:image:alt" content="Painted steaming momo with a small red heart at its knot">
+<link rel="icon" type="image/webp" href="assets/images/cover/cover-momo-alpha.webp">
+<link rel="apple-touch-icon" href="assets/images/cover/cover-momo.jpg">
+<title>Tibetan Restaurant Demo — Hall Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&text=TibetanKitchen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tibetan:wght@600&text=%E0%BD%98%E0%BD%BC%E0%BD%82%E0%BC%8B%E0%BD%98%E0%BD%BC%E0%BD%82&display=swap" rel="stylesheet">
+<!--
+  ============================================================
+  CODE MAP — where everything lives (drawer by purpose)
+  ============================================================
+  index.html            Page structure only: cover, hall, menu
+                        panel, detail cards, About. No style or
+                        script lives in this file.
+  assets/styles/        All the looks, numbered in load order.
+                        Later files paint over earlier ones.
+                          01 foundation (colours/reset)
+                          02 hall room shapes
+                          03 hall buttons/hints/toast
+                          04 menu panel + dish cards
+                          05 cover curtain
+                          06 phone layout
+                          07 materials/theme finish
+                          08-09 fridge cabinet + shelves
+                          10 motion + flat phone room
+                          11 pay terminal (order summary screen)
+                          12 side walls + About
+  assets/scripts/       All the behaviour, numbered in load order.
+                        Classic scripts sharing one global scope
+                        (not modules): a name made in an earlier
+                        file can be used in later files, so never
+                        reorder the script tags at the bottom.
+                          01 page elements   09 menu cards
+                          02 menu data       10 item detail cards
+                          03 order state     11 adding + fridge shelves
+                          04 cover curtain   12 order TV
+                          05 hall camera     13 keyboard controls
+                          06 menu flight     14 startup
+                          07 fridge close-up 15 pay terminal
+                          08 close/step back 16 side walls + About
+  assets/images/        cover/ emblem, hall/ counter plant,
+                        menu/ dish and drink photos.
+  assets/README.md      The same map in plain words + safe-edit tips.
+
+  The ?v= on every style/script URL is the cache-buster: bump it
+  whenever those files change, or a phone webview keeps serving
+  the old files and the change never appears on the phone.
+  ============================================================
+-->
+<link rel="stylesheet" href="assets/styles/01-foundation.css?v=90">
+<link rel="stylesheet" href="assets/styles/02-hall-room.css?v=90">
+<link rel="stylesheet" href="assets/styles/03-hall-chrome.css?v=90">
+<link rel="stylesheet" href="assets/styles/04-menu-panel.css?v=90">
+<link rel="stylesheet" href="assets/styles/05-cover-curtain.css?v=90">
+<link rel="stylesheet" href="assets/styles/06-phone-layout.css?v=90">
+<link rel="stylesheet" href="assets/styles/07-materials-theme.css?v=90">
+<link rel="stylesheet" href="assets/styles/08-fridge-cabinet.css?v=90">
+<link rel="stylesheet" href="assets/styles/09-fridge-shelves.css?v=90">
+<link rel="stylesheet" href="assets/styles/10-motion-phone-paint.css?v=90">
+<link rel="stylesheet" href="assets/styles/11-pay-terminal.css?v=90">
+<link rel="stylesheet" href="assets/styles/12-side-walls-about.css?v=90">
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- ================= INSIDE: the hall ================= -->
+  <section class="hall" id="hall" aria-label="Inside the Tibetan restaurant demo hall" tabindex="-1" inert>
+    <div class="scene" id="scene">
+      <div class="room" id="roomWalls">
+
+        <!-- Back wall first, side walls after: the fridge stands
+             out from the left wall in front of the back wall's
+             left edge, and the grass runs past you on the right,
+             so both side planes must paint over the back wall
+             where they overlap it. -->
+        <!-- Back wall: hood, lights, TV, counter -->
+        <div class="plane back-wall">
+          <div class="back-bg" aria-hidden="true"></div>
+          <!-- No door: an open-front drinks cooler. Tap it and
+               you step right up to the shelves, each drink with
+               its picture and Add button. No menu pops up. -->
+          <div class="fridge" id="fridgeBtn">
+            <button class="approach-btn" id="fridgeApproach" type="button" aria-expanded="false"
+                    aria-label="Drinks fridge — tap to step closer and see the drinks inside"></button>
+            <span class="fridge-face fridge-side fridge-side-far" aria-hidden="true"></span>
+            <span class="fridge-face fridge-top" aria-hidden="true"></span>
+            <span class="fridge-face fridge-side fridge-side-near" aria-hidden="true"></span>
+            <span class="fridge-cavity fridge-cavity-left" aria-hidden="true"></span>
+            <span class="fridge-cavity fridge-cavity-right" aria-hidden="true"></span>
+            <span class="fridge-cavity fridge-cavity-top" aria-hidden="true"></span>
+            <span class="fridge-cavity fridge-cavity-bottom" aria-hidden="true"></span>
+            <span class="fridge-face fridge-cabinet" aria-hidden="true"></span>
+            <div class="fridge-interior" id="fridgeInterior" inert>
+              <div class="fridge-light"><span>Cold drinks</span></div>
+              <!-- drink shelves are built from the menu data -->
+            </div>
+          </div>
+          <div class="steel" aria-hidden="true"></div>
+          <div class="hood" aria-hidden="true"></div>
+          <div class="globes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+
+          <!-- The TV screen itself: this exact screen is what you
+               read up close. Tap it and you walk toward it — it
+               stays on the wall, nothing opens. -->
+          <div class="tv" id="tvBtn">
+            <button class="approach-btn" id="tvApproach" type="button"
+                    aria-label="TV order screen — tap to walk closer to it, until it fills half your screen"></button>
+            <div class="tv-head"><h3>Your order</h3><span class="count" id="tvCount">0</span></div>
+            <div class="tv-lines" id="tvLines" inert></div>
+            <div class="tv-foot" inert>
+              <div class="tv-total">
+                <div class="tv-sum"><span>Subtotal</span><span id="tvSubtotal">$0.00</span></div>
+                <div class="tv-sum"><span>HST 13%</span><span id="tvHst">$0.00</span></div>
+                <div class="tv-sum grand"><span>Total</span><span id="tvTotal">$0.00</span></div>
+              </div>
+              <button class="tv-expand" id="expandTv" type="button" tabindex="-1" aria-pressed="false" aria-label="Stretch the TV screen longer, up and down" title="Expand">&#8597;</button>
+              <button class="tv-clear" id="clearOrder" type="button" tabindex="-1" disabled>Clear</button>
+              <button class="tv-copy" id="copyOrder" type="button" tabindex="-1" disabled>Copy</button>
+            </div>
+          </div>
+
+          <div class="counter" aria-hidden="true">
+            <div class="counter-left-side face"></div>
+            <div class="counter-return-side face"></div>
+            <div class="counter-top"></div>
+            <div class="counter-return-top"></div>
+            <div class="counter-front face"></div>
+            <div class="counter-return-front face"></div>
+            <div class="counter-steamer"></div>
+            <div class="counter-pot"></div>
+<!-- Plant grass lives in assets/images/hall/counter-plant.svg -->
+            <img class="counter-plant" src="assets/images/hall/counter-plant.svg" alt="" aria-hidden="true" decoding="async">
+          </div>
+          <!-- Pay terminal on the counter, in front of the steamer.
+               Like the TV, its screen is the real screen: tap it and
+               you walk nearer while this same screen expands in
+               place to show the order summary. No tab or card opens.
+               Booth-only addition (11-pay-terminal.css, 15-pay-terminal.js). -->
+          <div class="pos" id="posBtn">
+            <button class="approach-btn" id="posApproach" type="button" aria-expanded="false"
+                    aria-label="Pay terminal — tap to step closer and see your order summary"></button>
+            <div class="pos-screen" id="posScreen" inert>
+              <div class="booth-over">Tibetan Restaurant Demo</div>
+              <h2 id="boothTitle">Order summary</h2>
+              <div class="booth-lines" id="boothLines"></div>
+              <div class="booth-totals">
+                <div class="booth-line"><span>Subtotal</span><span class="amt" id="boothSubtotal">$0.00</span></div>
+                <div class="booth-line"><span>HST 13%</span><span class="amt" id="boothHst">$0.00</span></div>
+                <div class="booth-line grand"><span>Total</span><span class="amt" id="boothTotal">$0.00</span></div>
+              </div>
+              <div class="booth-actions">
+                <div class="booth-row">
+                  <button class="booth-btn" id="boothCopy" type="button">Copy order</button>
+                  <button class="booth-btn" id="boothBack" type="button">&#8592; Back</button>
+                </div>
+              </div>
+              <div class="booth-note">Demo prices, shown for portfolio display only.</div>
+              <div class="booth-status" id="boothStatus" role="status"></div>
+            </div>
+            <span class="pos-hint" aria-hidden="true">Order</span>
+          </div>
+          <button class="stand s1" type="button" data-menu="1" aria-label="Menu 1, momos — tap and it comes to you">
+            <span class="pulse" aria-hidden="true"></span>
+            <h3>Momo<br>Menu</h3><i></i><i></i><i></i><i></i>
+          </button>
+          <button class="stand s2" type="button" data-menu="2" aria-label="Menu 2, rice, chowmein and salads — tap and it comes to you">
+            <span class="pulse" aria-hidden="true"></span>
+            <h3>Plates<br>&amp; More</h3><i></i><i></i><i></i><i></i>
+          </button>
+          <div class="tag menu-tag" style="left:54.8%;top:31%" aria-hidden="true">Tap a menu</div>
+          <div class="straws" aria-hidden="true"></div>
+          <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        </div>
+
+        <!-- Left wall, bent toward you: window and lamps -->
+        <div class="plane left-wall">
+          <div class="side-bg" aria-hidden="true"></div>
+          <div class="wall-ext s1" aria-hidden="true"></div><div class="wall-ext s2" aria-hidden="true"></div><div class="wall-ext s3" aria-hidden="true"></div><div class="wall-ext s4" aria-hidden="true"></div><div class="wall-ext s5" aria-hidden="true"></div><div class="wall-ext s6" aria-hidden="true"></div>
+          <div class="window" aria-hidden="true"></div>
+          <div class="wicker w1" aria-hidden="true"></div>
+          <div class="wicker w2" aria-hidden="true"></div>
+          <!-- Framed About card on the left side of the left
+               wall, beside you, left of the window. Photo is a placeholder
+               (the cover emblem) until a real About photo is
+               supplied — swap the img src here and on its
+               phone/overlay twins. -->
+          <button class="about-frame about-frame-btn" type="button" data-about-open
+                  aria-label="About us — tap to read about this demo">
+            <img src="assets/images/cover/cover-momo.jpg" alt="" decoding="async">
+            <span>About us</span>
+          </button>
+        </div>
+
+        <!-- Right wall, bent toward you: grass mural, neon -->
+        <div class="plane right-wall">
+          <div class="side-bg" aria-hidden="true"></div>
+          <div class="wall-ext s1" aria-hidden="true"></div><div class="wall-ext s2" aria-hidden="true"></div><div class="wall-ext s3" aria-hidden="true"></div><div class="wall-ext s4" aria-hidden="true"></div><div class="wall-ext s5" aria-hidden="true"></div><div class="wall-ext s6" aria-hidden="true"></div>
+          <div class="grass">
+            <span class="neon neon-sign" aria-hidden="true">Tibetan Kitchen</span>
+          </div>
+          <div class="grass-liner" aria-hidden="true"></div>
+        </div>
+
+        <!-- Ceiling and floor live in the same room layer as the
+             walls: one preserve-3d room, one camera transform,
+             one raster — not two identical room layers repainting
+             in step on every frame of a TV walk-up. -->
+        <div class="ceiling" aria-hidden="true"></div>
+        <div class="floor" aria-hidden="true"></div>
+      </div>
+      <div class="room shell table-room">
+        <!-- The one round showcase table, standing on one point
+             of the floor in the foreground: turning your head
+             sweeps it across the floorboards with near-object
+             parallax, never carried with your view (renderCam) -->
+        <div class="fg-table table">
+          <div class="leg" aria-hidden="true"></div>
+          <div class="base" aria-hidden="true"></div>
+          <div class="top" aria-hidden="true"></div>
+          <!-- Phone only: a small About flyer lies flat on the
+               tabletop, left of centre, portrait and turned a
+               few degrees, thin paper edge and a soft shadow
+               on the wood, tap to open About. It rides with
+               the table (fades away with it up close to the
+               TV/fridge/booth, and the menu still lands
+               centre-table beside it). Hidden on laptop,
+               where the left wall carries the poster instead. -->
+          <button class="phone-about-frame about-frame-btn" type="button" data-about-open
+                  aria-label="About us — tap to read about this demo">
+            <img src="assets/images/cover/cover-momo.jpg" alt="" decoding="async">
+            <span>About us</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="hall-dim" aria-hidden="true"></div>
+    <div class="hall-vignette" aria-hidden="true"></div>
+
+    <!-- Hall chrome -->
+    <div class="hall-bar">
+      <button class="chip-btn" id="coverBtn" type="button">&#8592; Cover</button>
+      <div class="view-name" id="viewName">The counter</div>
+      <button class="chip-btn" id="orderBtn" type="button">Order <span class="count" id="orderCount">0</span></button>
+    </div>
+    <div class="look-bar">
+      <div class="look-row">
+        <button class="arrow" id="lookLeft" type="button" aria-label="Look left, to the fridge">&#8592;</button>
+        <div class="dots" aria-hidden="true"><i id="dot0"></i><i id="dot1" class="on"></i><i id="dot2"></i></div>
+        <button class="arrow" id="lookRight" type="button" aria-label="Look right, to the grass wall">&#8594;</button>
+      </div>
+      <div class="look-hint">Drag to look &middot; tap a menu &middot; tap the TV to walk closer</div>
+      <div class="demo-label">Portfolio demo concept</div>
+    </div>
+    <!-- No button stacks up close — tap outside to leave, just a
+         small hint so you know. -->
+    <div class="step-back">
+      <div class="demo-label">Tap outside the TV to step back</div>
+    </div>
+    <div class="fridge-back">
+      <div class="demo-label">Tap a drink for calories &middot; tap outside the fridge to step back</div>
+    </div>
+    <div class="booth-back">
+      <div class="demo-label">Tap outside the terminal to step back</div>
+    </div>
+  </section>
+
+  <!-- Scrim + the menu panel (the TV has no panel — you walk to it) -->
+  <div class="scrim" id="scrim"></div>
+
+  <section class="panel" id="menuPanel" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
+    <div class="panel-head">
+      <div>
+        <div class="over" id="menuOver">Counter menu</div>
+        <h2 id="menuTitle">Menu</h2>
+      </div>
+      <button class="close-btn" id="menuClose" type="button" aria-label="Put the menu back"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="panel-body" id="menuBody"></div>
+    <div class="panel-foot">
+      <div class="btn-row">
+        <button class="btn" id="menuBack" type="button">Put menu back</button>
+        <button class="btn solid" id="menuToTv" type="button">See order on TV</button>
+      </div>
+    </div>
+    <!-- Tap a dish photo and its card flips up bigger: photo,
+         what's inside where ingredients are known, price,
+         and the same Add / stepper. Tapping the photo itself
+         never adds anything. -->
+    <div class="item-detail" id="itemDetail" hidden>
+      <div class="detail-card" role="dialog" aria-modal="true" aria-labelledby="detailName">
+        <button class="close-btn detail-close" id="detailClose" type="button" aria-label="Close details"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="detail-photo" id="detailPhoto"></div>
+        <div class="detail-body">
+          <h3 id="detailName"></h3>
+          <div class="detail-inside" id="detailInside"></div>
+          <div id="detailExtra"></div>
+          <div class="detail-buy" id="detailBuy"></div>
+          <button class="btn detail-back" id="detailBack" type="button">&#8592; Back to menu</button>
+        </div>
+      </div>
+    </div>
+    <!-- Extra Sauce is never a mystery flavour: tapping it pops
+         up the same six sauces as the complimentary pick, each
+         $0.99 with its own stepper. The complimentary one that
+         comes with the momos stays free and untouched. -->
+    <div class="item-detail extra-sauce-detail" id="extraSauceDetail" hidden>
+      <div class="detail-card extra-sauce-card" role="dialog" aria-modal="true"
+           aria-labelledby="extraSauceTitle" aria-describedby="extraSauceNote">
+        <button class="close-btn detail-close" id="extraSauceClose" type="button" aria-label="Close extra sauce flavours"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="detail-body">
+          <h3 id="extraSauceTitle">Extra Sauce</h3>
+          <p class="extra-sauce-note" id="extraSauceNote">Choose a flavour &mdash; $0.99 each.
+            Your complimentary sauce stays free.</p>
+          <div class="extra-sauce-list" id="extraSauceList"></div>
+          <button class="btn detail-back" id="extraSauceDone" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tap a drink in the fridge and the same detail card as
+       the menu flips up: photo, what's inside where it is
+       known, estimated calories, price, and its own Add /
+       stepper. Tapping the drink itself never adds anything;
+       the Add above it on the shelf stays separate. -->
+  <div class="item-detail fridge-detail" id="fridgeDetail" hidden>
+    <div class="detail-card" role="dialog" aria-modal="true" aria-labelledby="fridgeDetailName">
+      <button class="close-btn detail-close" id="fridgeDetailClose" type="button" aria-label="Close drink details"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="detail-photo" id="fridgeDetailPhoto"></div>
+      <div class="detail-body">
+        <h3 id="fridgeDetailName"></h3>
+        <div class="detail-inside" id="fridgeDetailInside"></div>
+        <div class="detail-buy" id="fridgeDetailBuy"></div>
+        <button class="btn detail-back" id="fridgeDetailBack" type="button">&#8592; Back to fridge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About us: opened from the poster on the left wall
+       (or its phone twin standing on the table). Same card
+       styling as the drink/dish detail overlays. -->
+  <div class="about-view" id="aboutView" hidden>
+    <div class="about-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <button class="close-btn detail-close about-close" id="aboutClose" type="button" aria-label="Close About us"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="about-photo">
+        <img src="assets/images/cover/cover-momo.jpg"
+             alt="Painted steaming momo with a small red heart" decoding="async">
+      </div>
+      <div class="about-body">
+        <div class="about-over">Tibetan Restaurant Demo</div>
+        <h2 id="aboutTitle">About us</h2>
+        <p class="about-copy">This is a <strong>generic Tibetan restaurant demo</strong>,
+          made for portfolio display. No real shop, address, or ordering
+          link is attached to it.</p>
+        <p class="about-copy">Choose beef, chicken, or veg momos in different styles,
+          with sauces to match. We also serve chicken plates, lassi, and other drinks.</p>
+        <p class="about-demo">Portfolio demo concept.</p>
+        <button class="btn about-back" id="aboutBack" type="button">&#8592; Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The menu card mid-flight, counter to hands and back -->
+  <div class="fly-menu" id="flyMenu" aria-hidden="true">
+    <div class="fly-over" id="flyOver">Counter menu</div>
+    <div class="fly-title" id="flyTitle">Menu</div>
+    <div class="fly-lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="fly-foot">Tibetan Restaurant Demo</div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <!-- Clear asks first: a stray tap on Clear never wipes the order -->
+  <div class="clear-confirm" id="clearConfirm" hidden>
+    <div class="clear-card" role="alertdialog" aria-modal="true"
+         aria-labelledby="clearTitle" aria-describedby="clearText">
+      <h2 id="clearTitle">Clear your order?</h2>
+      <p id="clearText">This removes everything on the TV.</p>
+      <div class="clear-actions">
+        <button class="btn" id="clearCancel" type="button">Cancel</button>
+        <button class="btn clear-danger" id="clearConfirmBtn" type="button">Clear order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COVER (split into curtain halves) ================= -->
+  <div class="half left" id="halfLeft">
+    <div class="cover-inner focus" id="coverContent">
+      <h1 class="sr-only">Tibetan Restaurant Demo — Restaurant Hall Demo</h1>
+      <!-- Painted emblem: a steaming momo with a heart, lit warm
+           against the dark — same semi-realistic treatment as the hall -->
+      <picture>
+        <!-- Phone gets the pre-masked alpha emblem: no CSS mask
+             layer to re-raster while the cover slides -->
+        <source media="(max-aspect-ratio: 1/1), (max-height: 520px)"
+                srcset="assets/images/cover/cover-momo-alpha.webp">
+        <img class="cover-emblem" src="assets/images/cover/cover-momo.jpg" width="720" height="1028" fetchpriority="high" decoding="async"
+             alt="Painted steaming momo with a small red heart at its knot">
+      </picture>
+      <div class="cover-name" aria-hidden="true"><span>TIBETAN </span><span class="accent-word">RESTAURANT</span></div>
+      <div class="cover-tibetan" lang="bo" aria-hidden="true">མོག་མོག</div>
+      <div class="place">Restaurant Hall Demo</div>
+      <p class="about">Traditional Tibetan momos — <strong>steamed, fried, kothey and jhol</strong> — inside a walk-in hall.</p>
+      <button class="hint" id="hintBtn" type="button" aria-label="Enter the hall — tap here, press Enter, or double-tap anywhere on the cover; a single tap on the cover peeks inside">
+        <span class="heart" aria-hidden="true">&#10084;</span>
+        <span id="hintText">Enter — or double-tap</span>
+      </button>
+      <div class="demo-label">Portfolio demo concept</div>
+      <!-- Laptop only (05-cover-curtain.css): quiet edge labels
+           so the wide cover is not one centred column in a
+           void. Decorative; the same facts are in About. -->
+      <div class="cover-micro cover-micro-left" aria-hidden="true">Portfolio Demo Concept</div>
+      <div class="cover-micro cover-micro-right" aria-hidden="true">Steamed &middot; Fried &middot; Kothey &middot; Jhol</div>
+      <div class="cover-micro cover-micro-corner" aria-hidden="true">Beef &middot; Chicken &middot; Veg</div>
+    </div>
+  </div>
+  <div class="half right" id="halfRight" aria-hidden="true"></div>
+
+  <!-- Eyelids for the opening -->
+  <div class="lid top" aria-hidden="true"></div>
+  <div class="lid bottom" aria-hidden="true"></div>
+</div>
+
+<!-- Scripts load in drawer order (defer keeps that order while
+     downloading in parallel); see the code map in <head>. -->
+<script src="assets/scripts/01-page-elements.js?v=90" defer></script>
+<script src="assets/scripts/02-menu-data.js?v=90" defer></script>
+<script src="assets/scripts/03-order-state-helpers.js?v=90" defer></script>
+<script src="assets/scripts/04-cover-curtain.js?v=90" defer></script>
+<script src="assets/scripts/05-hall-camera.js?v=90" defer></script>
+<script src="assets/scripts/06-menu-flight.js?v=90" defer></script>
+<script src="assets/scripts/07-fridge-closeup.js?v=90" defer></script>
+<script src="assets/scripts/08-close-and-step-back.js?v=90" defer></script>
+<script src="assets/scripts/09-menu-cards.js?v=90" defer></script>
+<script src="assets/scripts/10-item-details.js?v=90" defer></script>
+<script src="assets/scripts/11-adding-and-fridge-shelves.js?v=90" defer></script>
+<script src="assets/scripts/12-order-tv.js?v=90" defer></script>
+<script src="assets/scripts/13-keyboard-controls.js?v=90" defer></script>
+<script src="assets/scripts/14-startup.js?v=90" defer></script>
+<script src="assets/scripts/15-pay-terminal.js?v=90" defer></script>
+<script src="assets/scripts/16-side-walls-about.js?v=90" defer></script>
+</body>
+</html>

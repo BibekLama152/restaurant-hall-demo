@@ -1,0 +1,146 @@
+/* ============================================================
+   06-phone-layout.css
+   In simple words: Phone portrait/landscape room layout. Overrides the hall room above it.
+   Careful: Phone-only fixes also live later in 08 and 10; check all three.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ================================================================
+     PHONE (portrait): skip the side panels entirely — no fridge
+     wall, no grass wall, no looking left/right. You stand in the
+     main room facing the counter, and the counter fills the width
+     with its real depth: top surface receding to the menus, front
+     closer to you, return arm coming toward you on the right.
+     A small drag still turns your head a few degrees so the front
+     parallaxes against the kitchen. Landscape keeps the full room.
+     ================================================================ */
+  @media (max-aspect-ratio:1/1){
+    .hall{
+      /* Taller room, raised, so the orange wall and its lights
+         reach the top of the phone screen instead of leaving a
+         blank band above the counter. */
+      --bw:168vw;--room-h:198vw;
+      --room-top:calc(47dvh - 99vw);
+      --depth:60vw;--cdepth:24vw;--persp:115vw;
+      /* No side walls on the phone, so floor and ceiling keep
+         their old run instead of the laptop's past-you length. */
+      --side-len:calc(var(--depth) * 2.1);
+    }
+    /* The ceiling you see above the wall is warm and lit, part
+       of the room — never a black void. */
+    .ceiling{
+      background:
+        radial-gradient(circle 14px at 24% 42%,#fff3da 0 42%,rgba(255,210,140,.4) 72%,transparent 78%),
+        radial-gradient(circle 14px at 76% 42%,#fff3da 0 42%,rgba(255,210,140,.4) 72%,transparent 78%),
+        radial-gradient(circle 11px at 50% 68%,#ffe9c4 0 42%,rgba(255,210,140,.32) 72%,transparent 78%),
+        linear-gradient(90deg,transparent 44%,#4a3826 44%,#6b5136 50%,#382a1c 56%,transparent 56%),
+        linear-gradient(0deg,#7a4a1e,#4a2c12 72%,#2e1c0c);
+    }
+    /* Eye level above the counter, like standing in the restaurant:
+       you look slightly down onto the countertop surface */
+    .scene{perspective-origin:50% 34%}
+    .left-wall,.right-wall,.fridge{display:none}
+    .hood{left:19%;width:62%;top:16%;height:24%}
+    .steel{left:17%;width:66%;top:40%;height:17%}
+    .globes{left:42%;width:44%;top:2%;height:15%}
+    /* TV fully inside the frame, count and Copy included, even
+       with your head turned a little toward the fridge side */
+    .tv{left:49%;width:35%;top:2.5%;--tv-h:29.5%}   /* flat-room block in 10-motion-phone-paint.css positions it */
+    .menu-tag{top:28.5% !important}
+    .counter{left:8%;width:84%;top:57%;height:43%}
+    .pos{left:11%;width:12.5%;height:18%;bottom:43%}
+    .stand{width:15%;height:26%;bottom:43%}
+    .stand.s1{left:33%}
+    .stand.s2{left:50%}
+    .straws{left:67%;width:3.2%;height:12%;bottom:43%}
+    .steam{left:62%;bottom:55%}
+    /* Phone table sits like the laptop one: a low, wide oval
+       running past both edges, short pedestal mostly tucked
+       under it, so more of the counter and floor shows above
+       and beside it. Still one round table standing on the
+       floor — renderCam sweeps it with extra parallax. */
+    .fg-table{width:116vw;height:25dvh;bottom:6.5dvh}
+    .table .top{height:66%}
+    .table .leg{top:60%;height:32%}
+    .table .base{left:36%;right:36%;bottom:1%;height:11%}
+    /* No side views on the phone, so no arrows, dots, or view name */
+    .look-bar .arrow,.look-bar .dots,.view-name{display:none}
+  }
+  /* Phone turned sideways is still a phone: same main-room focus,
+     sized in dvh for the short landscape screen. */
+  @media (min-aspect-ratio:1/1) and (max-height:520px){
+    .hall{--cdepth:22dvh;--side-len:calc(var(--depth) * 1.6);--shell-w:calc(var(--bw) * 1.4)}
+    .scene{perspective-origin:50% 36%}
+    .left-wall,.right-wall,.fridge{display:none}
+    .hood{left:26%;width:48%;top:16%;height:24%}
+    .steel{left:24%;width:52%;top:40%;height:17%}
+    .globes{left:46%;width:34%;top:2%;height:15%}
+    .tv{left:63%;width:29%;top:3%;--tv-h:22%}
+    .menu-tag{top:28.5% !important}
+    .counter{left:15%;width:70%;top:57%;height:43%}
+    .pos{left:19%;width:9%;height:18%;bottom:43%}
+    .stand{width:11.5%;height:26%;bottom:43%}
+    .stand.s1{left:37%}
+    .stand.s2{left:50%}
+    .straws{left:63.5%;width:2.6%;height:12%;bottom:43%}
+    .steam{left:60%;bottom:55%}
+    .fg-table{width:calc(var(--bw) * .345);bottom:8dvh}
+    .look-bar .arrow,.look-bar .dots,.view-name{display:none}
+  }
+
+  /* Phone frame: the hall covers the whole screen. No black bars
+     down the sides and no solid black band across the top — the
+     room runs edge to edge and Cover / Order float over it, the
+     same way they do on a laptop. */
+  @media (max-aspect-ratio:1/1), (min-aspect-ratio:1/1) and (max-height:520px){
+    /* Phone compositing budget: full-screen mix-blend grain and
+       backdrop blur over the 3D room are the layers that came
+       back unpainted after closing a menu/TV. The room keeps
+       its painted texture; only the blend/blur passes go. */
+    .hall::after,.back-bg::after,.side-bg::after,.panel::before,.cover-inner::before{display:none}
+    .chip-btn,.arrow,.toast,.hint{-webkit-backdrop-filter:none;backdrop-filter:none}
+    .chip-btn,.arrow{background:rgba(16,10,5,.88)}
+    .hall-bar{
+      background:linear-gradient(180deg,rgba(8,6,5,.55),transparent);
+      padding:calc(12px + env(safe-area-inset-top,0px)) 16px 22px;
+    }
+    /* Hint sits clear of the table base and the bottom edge */
+    .look-bar{
+      gap:5px;
+      padding:14px 30px calc(16px + var(--bottom-pad));
+      background:linear-gradient(0deg,rgba(8,6,5,.92) 42%,rgba(8,6,5,.55) 72%,transparent);
+    }
+    .look-hint{font-size:13px;line-height:1.45;letter-spacing:.02em}
+    .look-bar .demo-label{font-size:11px}
+    .step-back,.fridge-back{padding-left:30px;padding-right:30px}
+    /* The table behaves the same on the phone: gone at once on
+       the way to the TV, fully hidden while you are close, and
+       back in the same position only once you have stepped
+       back — no translucent ghost over the counter. */
+  }
+
+  @media (min-width:760px){
+    .cover-inner .about{font-size:18px}
+  }
+
+  /* Phone toast up close to the TV/fridge: the side slot in
+     03-hall-chrome.css caps it at 30vw, which on a phone is
+     a narrow column over the TV's right edge — "Order copied
+     — paste it anywhere" broke mid-word ("anywher / e") and
+     covered the order lines. On the phone it sits centred
+     under the top bar instead, wide enough for normal word
+     wrapping, clear of the TV's Clear/Copy controls at the
+     bottom. Laptop keeps its own slots (03-hall-chrome.css). */
+  @media (max-aspect-ratio:1/1), (min-aspect-ratio:1/1) and (max-height:520px){
+    .stage.fridge-open .toast,.stage.tv-close .toast{
+      left:50%;right:auto;bottom:auto;
+      top:calc(64px + env(safe-area-inset-top,0px));
+      width:max-content;max-width:calc(100vw - 32px);
+      text-align:center;overflow-wrap:normal;word-break:normal;
+      transform:translate(-50%,-12px);
+    }
+    .stage.fridge-open .toast.show,.stage.tv-close .toast.show{
+      transform:translate(-50%,0);
+    }
+  }

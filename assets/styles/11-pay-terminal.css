@@ -1,0 +1,329 @@
+/* ============================================================
+   11-pay-terminal.css
+   In simple words: The pay terminal on the counter. Its screen grows in place to show the order summary.
+   Careful: No transitions here: 15-pay-terminal.js drives one --booth-p value.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+.stage{--booth-p:0}
+
+/* Screen in front, steamer behind: the gold steamer stands
+   translateZ(cdepth*.6) off the back wall, so the terminal
+   steps farther toward you than that — past the counter
+   front at cdepth, like a terminal at the counter's front
+   edge, so its "Order" pill below the screen sits fully
+   visible on the counter front (the pill's own translateZ
+   cannot do this alone: the screen's container containment
+   flattens its children into the terminal's plane). Still
+   behind the counter return front at cdepth*1.95. z-index 7
+   also puts it clear of the counter box on the flat phone
+   room. pointer-events opts back in — .room is
+   pointer-events:none and only .stand/.tv/.fridge opt in
+   elsewhere, so without this taps pass straight through
+   into the room drag. */
+.pos{
+  /* Laid out at the EXPANDED size (left/width/height below,
+     centred on the terminal's counter spot, bottom edge on
+     the counter) and scaled down to the small counter
+     terminal: scale factors are rest-size / expanded-size,
+     origin at the bottom centre both poses share, so the
+     small screen sits exactly where it always did and the
+     big one lands exactly where the framing probe expects.
+     The inverses counter-scale the hint pill and stand,
+     which keep their real size at rest. */
+  --pos-sx:.354; --pos-sy:.327;          /* 8.5/24, 17/52 */
+  --pos-inv-x:2.82; --pos-inv-y:3.06;
+  --idle-font:12cqw; --idle-sy:1.08;     /* ORDER at rest size */
+  --hint-gap:31px;
+  /* Live interpolation factors, all driven by --booth-p:
+     0 on the counter, 1 expanded in front of you. */
+  --pos-live-x:calc(var(--pos-sx) + (1 - var(--pos-sx)) * var(--booth-p));
+  --pos-live-y:calc(var(--pos-sy) + (1 - var(--pos-sy)) * var(--booth-p));
+  --pos-live-inv-x:calc(var(--pos-inv-x) + (1 - var(--pos-inv-x)) * var(--booth-p));
+  --pos-live-inv-y:calc(var(--pos-inv-y) + (1 - var(--pos-inv-y)) * var(--booth-p));
+  left:22.25%;width:24%;height:52%;bottom:41%;
+  border-width:2px;border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,232,196,.25),0 28px 44px rgba(10,5,1,.55);
+  cursor:pointer;z-index:7;pointer-events:auto;touch-action:none;
+  transform-origin:50% 100%;
+  /* As it expands the screen also steps toward you past
+     everything that could cover it: the fridge box's near
+     side reaches .34 of the room depth (.10 stand-off +
+     .24 cabinet depth), the counter front .26 and its
+     return .51, so at .58 the glass is in front of fridge,
+     counter and menu stands alike — nothing overlaps its
+     text. The framing probe (15-pay-terminal.js) measures this
+     exact expanded pose, so the camera still lands it
+     clear of the fridge and inside the frame. */
+  transform:translateZ(calc(var(--cdepth) * 1.18 +
+              (var(--depth) * .58 - var(--cdepth) * 1.18) * var(--booth-p)))
+            scale(var(--pos-live-x),var(--pos-live-y));
+  container-type:inline-size;
+  /* Promoted from the first paint, not on the first tap:
+     creating this layer mid-tap is one more first-only hitch
+     the repeat taps never pay. One small terminal layer is
+     cheap to keep. */
+  will-change:transform;
+}
+.pos:focus-visible{outline:8px solid rgba(232,134,46,.9);outline-offset:8px}
+.stage.booth-close .pos{cursor:default}
+.pos[aria-disabled="true"]{cursor:wait}
+/* Measuring / prewarming the expanded framing (15-pay-terminal.js):
+   pin progress to the expanded pose for that probe only.
+   The spring's own --booth-p underneath is untouched, so
+   removing the class hands the glass straight back to
+   wherever the camera actually is — no jump either way. */
+.stage.booth-measuring{--booth-p:1 !important}
+/* Prewarm paint in the hall: expanded but invisible, so the
+   raster exists without flashing big on the counter. */
+.stage.booth-warming .pos{opacity:0}
+
+/* Idle face ("ORDER", .pos::before from 02/06) covers
+   the screen at rest. Its text is sized in cqw for the
+   expanded layout, counter-squashed so it reads normally
+   on the small screen, and eases down as the glass grows
+   so it never balloons. It fades out FIRST and the order
+   content fades in only after it is gone (below) — the
+   two texts never overlap, so no ghost/duplicate text.
+   Stepping back, the content leaves first and the idle
+   face returns late, once the screen has mostly shrunk. */
+.pos::before{
+  inset:4%;z-index:2;white-space:nowrap;pointer-events:none;
+  /* Fades out early in the approach (gone by p=.32) and
+     returns late in the retreat, sized down as the glass
+     grows so it never balloons. All plain functions of
+     --booth-p: no font-size transition, no re-layout. */
+  opacity:clamp(0,calc(1 - (var(--booth-p) - .08) * 4.2),1);
+  font-size:calc(var(--idle-font) + (6cqw - var(--idle-font)) * var(--booth-p));
+  transform:scaleY(calc(var(--idle-sy) + (1 - var(--idle-sy)) * var(--booth-p)));
+}
+/* The stand under the terminal keeps its real size while the
+   screen grows: laid out counter-scaled at rest, easing to
+   plain size as the parent scale reaches 1. Its width is a
+   share of the screen, so it is proportional in both poses
+   with no animation of its own. */
+.pos::after{
+  left:50%;right:auto;width:34%;
+  height:calc(clamp(10px,2.2dvh,22px) * var(--pos-live-inv-y));
+  bottom:calc((2px - clamp(10px,2.2dvh,22px)) * var(--pos-live-inv-y));
+  transform:translateX(-50%);
+}
+.pos-hint{
+  position:absolute;left:50%;top:calc(100% + var(--hint-gap));
+  /* Counter-scaled so the pill keeps its real size on the
+     small screen, easing to plain size as the screen grows
+     (it fades out at the start of the approach and back in
+     late on the retreat, so it is only ever seen at rest
+     size). Farther toward you than the counter front, or
+     the counter hides the pill now that the screen stands
+     in front. */
+  transform:translateX(-50%) translateZ(calc(var(--cdepth) * .3))
+            scale(var(--pos-live-inv-x),var(--pos-live-inv-y));
+  transform-origin:50% 0;
+  z-index:3;white-space:nowrap;pointer-events:none;
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;
+  font-size:clamp(8px,1.6vmin,11px);color:#f4e8d4;
+  background:rgba(16,10,5,.82);border:1px solid rgba(232,134,46,.55);
+  border-radius:999px;padding:3px 9px;
+  /* Gone early in the approach, back late in the retreat —
+     only ever seen at rest size. */
+  opacity:clamp(0,calc(1 - (var(--booth-p) - .04) * 5),1);
+}
+
+/* The screen's content, always on the glass (inert until you
+   step up, like the TV's buttons). Everything is cqw — a
+   share of the screen width — so expanding the screen is
+   the only thing that makes it readable. */
+.pos-screen{
+  position:absolute;inset:4%;z-index:1;
+  display:flex;flex-direction:column;
+  padding:5cqw;overflow:hidden;border-radius:3cqw;
+  background:linear-gradient(150deg,#2c343d,#14181d 60%);
+  border:1px solid rgba(191,227,255,.28);
+  color:#f4e8d4;text-align:left;
+}
+/* The order content appears ONCE: invisible under the idle
+   face at rest, fading in only after that face has faded
+   out, and leaving first on the way back. The screen's own
+   background never changes, so mid-approach it simply looks
+   like the terminal waking up — no reflow, no double text. */
+.pos-screen>*{opacity:clamp(0,calc((var(--booth-p) - .42) * 3.8),1)}
+.booth-over{
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;font-size:3.6cqw;color:#e8862e;
+  line-height:1.1;flex:none;
+}
+.pos-screen h2{
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;
+  font-size:8.5cqw;line-height:1.05;margin:.6cqw 0 2.4cqw;color:#eaf2f8;
+  flex:none;
+}
+.booth-lines{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;font-size:4.3cqw;line-height:1.4;
+}
+.stage.booth-close .booth-lines{touch-action:pan-y}
+.booth-line{display:flex;justify-content:space-between;gap:3cqw;padding:.7cqw 0}
+.booth-line .amt{white-space:nowrap;color:#ffd9a8}
+.booth-empty{color:rgba(244,232,212,.75)}
+.booth-totals{
+  flex:none;border-top:1px solid rgba(244,232,212,.22);
+  margin-top:2.2cqw;padding-top:1.8cqw;font-size:4.3cqw;
+}
+.booth-totals .booth-line{padding:.4cqw 0}
+.booth-totals .grand{font-weight:700;font-size:5cqw;color:#fff}
+.booth-actions{display:grid;gap:2.6cqw;margin-top:3cqw;flex:none}
+.booth-btn{
+  display:flex;align-items:center;justify-content:center;gap:2cqw;
+  min-height:12cqw;border-radius:3cqw;padding:2cqw 3cqw;
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;font-size:5.2cqw;line-height:1.1;
+  text-decoration:none;text-align:center;cursor:pointer;
+  border:2px solid rgba(232,134,46,.75);
+  background:rgba(23,19,15,.9);color:#f4e8d4;
+}
+.booth-btn:active{transform:scale(.98)}
+.booth-btn:focus-visible{outline:3px solid rgba(232,134,46,.9);outline-offset:2px}
+.booth-row{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw}
+#boothCopy{background:#e8862e;border-color:#e8862e;color:#1c1005}
+.booth-row .booth-btn{font-size:4.8cqw}
+.booth-btn[disabled]{opacity:.45;cursor:default}
+.booth-note{
+  flex:none;margin-top:2.6cqw;font-size:3.4cqw;line-height:1.4;text-align:center;
+  color:rgba(244,232,212,.72);
+}
+.booth-status{
+  flex:none;min-height:4.6cqw;margin-top:1cqw;
+  font-size:3.6cqw;text-align:center;color:#ffd9a8;
+}
+
+/* Up close chrome, same as the TV/fridge close-ups: the
+   look-around bar gives way to the step-back hint, both
+   faded by the same spring progress — no chrome clock of
+   their own. booth-used stops the look bar's entry
+   animation ever restarting when a booth trip ends. */
+.stage.booth-used .look-bar{animation:none}
+.stage.booth-motion .look-bar{
+  opacity:clamp(0,calc(1 - var(--booth-p) * 2.6),1);
+  pointer-events:none;visibility:visible;transition:none;
+}
+/* Landed up close: chrome stays gone until the retreat
+   (booth-motion) fades it back with the spring. */
+.stage.booth-close:not(.booth-motion) .look-bar{
+  opacity:0;pointer-events:none;visibility:hidden;transition:none;
+}
+.booth-back{
+  position:absolute;z-index:21;left:0;right:0;bottom:0;
+  display:none;flex-direction:column;align-items:center;gap:7px;
+  padding:10px 14px calc(14px + var(--bottom-pad));
+  background:linear-gradient(0deg,rgba(8,6,5,.78),transparent);
+  pointer-events:none;
+}
+.stage.booth-motion .booth-back{
+  display:flex;opacity:clamp(0,calc((var(--booth-p) - .55) * 3),1);
+}
+.stage.booth-close:not(.booth-motion) .booth-back{display:flex;opacity:1}
+.stage.booth-motion .menu-tag{
+  opacity:clamp(0,calc(1 - var(--booth-p) * 2),1);transition:none;
+}
+.stage.booth-close:not(.booth-motion) .menu-tag{opacity:0;transition:none}
+
+/* Laptop: the expanded screen is squarer than the phone's,
+   so its content sits a touch smaller to leave the order
+   lines real height instead of collapsing them. */
+@media (min-aspect-ratio:1/1) and (min-height:521px){
+  .pos-screen{padding:4.4cqw}
+  .booth-over{font-size:3.2cqw}
+  .pos-screen h2{font-size:7.2cqw;margin-bottom:2cqw}
+  .booth-lines{font-size:3.9cqw}
+  .booth-totals{font-size:3.9cqw;margin-top:1.8cqw;padding-top:1.4cqw}
+  .booth-totals .grand{font-size:4.5cqw}
+  .booth-actions{gap:2.2cqw;margin-top:2.4cqw}
+  .booth-btn{min-height:10cqw;font-size:4.7cqw}
+  .booth-row{gap:2.2cqw}
+  .booth-row .booth-btn{font-size:4.3cqw}
+  .booth-note{font-size:3.1cqw;margin-top:2.2cqw}
+  .booth-status{font-size:3.3cqw;min-height:4.2cqw}
+}
+
+/* Phone portrait (flat room): no 3D step toward you, the
+   z-index alone keeps the screen in front of the steamer.
+   Same scale-down trick: expanded layout centred on the
+   terminal's spot, scaled to the small counter terminal;
+   the camera framing (15-pay-terminal.js) lands it near full
+   width. */
+@media (max-aspect-ratio:1/1){
+  .pos{
+    --pos-sx:.292; --pos-sy:.302;        /* 10.5/36, 14.5/48 */
+    --pos-inv-x:3.42; --pos-inv-y:3.31;
+    --idle-font:17cqw; --idle-sy:.97;
+    --hint-gap:33px;
+    left:.25%;width:36%;height:48%;bottom:41.5%;
+    box-shadow:none;
+    transform:scale(var(--pos-live-x),var(--pos-live-y));
+  }
+  /* pill stays on screen, counter-scaled like the laptop */
+  .pos-hint{left:74%;
+    transform:translateX(-50%) scale(var(--pos-live-inv-x),var(--pos-live-inv-y))}
+}
+/* Phone sideways: wider, shorter screen, so the order
+   lines keep some height. The
+   expanded screen's bottom sits lower (18%) than the small
+   terminal's (41%), so the scaled-down pose also translates
+   down by that difference — 23% of the wall height, which
+   is 31.1% of the screen's own height — and rises smoothly
+   as it grows. */
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  .pos{
+    --pos-sx:.308; --pos-sy:.216;        /* 8/26, 16/74 */
+    --pos-inv-x:3.25; --pos-inv-y:4.63;
+    --idle-font:12.5cqw; --idle-sy:1.43;
+    --hint-gap:46px;
+    left:11%;width:26%;height:74%;bottom:18%;
+    box-shadow:none;
+    transform:translateY(calc(31.1% * (1 - var(--booth-p))))
+              scale(var(--pos-live-x),var(--pos-live-y));
+  }
+  .pos-hint{
+    transform:translateX(-50%) scale(var(--pos-live-inv-x),var(--pos-live-inv-y))}
+  .booth-actions{grid-template-columns:1fr 1fr}
+  .booth-row{grid-column:1 / -1}
+  .booth-note{display:none}
+  .booth-status{min-height:0}
+}
+/* Phone (either way up): the expanded screen is shorter
+   than its content — totals, buttons, the price note and
+   the copy status ran past the bottom edge and were clipped
+   by overflow:hidden, with the order lines squeezed to
+   nothing. Up close the whole screen scrolls instead: the
+   lines take their natural height and everything below
+   them, price note included, is reachable with a swipe.
+   touch-action:pan-y hands vertical swipes to that scroll
+   (the terminal itself is touch-action:none for the room
+   drag); a swipe is not a tap, so it never steps you back.
+   Laptop keeps the fixed screen — its content fits. */
+@media (max-aspect-ratio:1/1), (min-aspect-ratio:1/1) and (max-height:520px){
+  .stage.booth-close .pos{touch-action:pan-y}
+  .stage.booth-close .pos-screen{
+    overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;
+    scrollbar-width:thin;
+  }
+  .stage.booth-close .booth-lines{
+    flex:0 0 auto;overflow:visible;
+  }
+  /* Sideways phones hid the price note to save height;
+     with the screen scrolling it can stay and be reached. */
+  .booth-note{display:block}
+  /* Breathing room under the last line once scrolled to
+     the end (flex scroll containers can clip bottom
+     padding, so the space rides on the status itself). */
+  .booth-status{padding-bottom:2cqw}
+}
+@media (prefers-reduced-motion:reduce){
+  /* Nothing to disable: the booth has no transitions. The
+     camera snaps to its target and --booth-p lands with it. */
+  .pos{will-change:auto}
+}

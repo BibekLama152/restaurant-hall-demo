@@ -1,0 +1,937 @@
+/* ============================================================
+   02-hall-room.css
+   In simple words: The room itself: walls, floor, ceiling, fridge, counter, TV and table shapes.
+   Careful: Geometry only; the pretty finish is painted later in 07-materials-theme.css.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ================================================================
+     INSIDE — the hall as a room you stand in. Back wall with the
+     counter and fridge, left wall bent toward you with window, right
+     wall with the grass mural, floor and ceiling planes meeting
+     them in one anchored box. Looking around turns your point of
+     view inside that box (JS camera physics): the walls stay where
+     they are in the world and your view sweeps across them, the
+     room never slides or orbits with you. Every reopen starts on
+     the cover: nothing is stored, state lives in this session.
+     ================================================================ */
+  .hall{
+    position:absolute;inset:0;overflow:hidden;overflow:clip;
+    /* Room-toned backdrop only: the box below covers the frame,
+       so this is never a black bar at the edge of a turn. */
+    background:linear-gradient(180deg,#2a1c10,#17100a 55%,#241608);
+    --bw:162vw;                 /* back-wall width */
+    --room-h:154vw;             /* wall height */
+    --room-top:calc(45dvh - 77vw);
+    --depth:72vw;               /* how far the back wall sits from you */
+    --cdepth:15vw;              /* how far the counter front stands off the back wall */
+    --persp:120vw;              /* camera focal length; JS yaws around this point */
+    /* Side walls, floor and ceiling run from the back wall past
+       where you stand, almost to the camera plane. That is what
+       keeps a wall in frame at the hardest left/right turn
+       instead of ending mid-screen with void beyond it. */
+    --wall-ext:calc(var(--persp) * .8);  /* wall run past where you stand */
+    --side-len:calc(var(--depth) + var(--wall-ext));
+    --shell-w:var(--bw);        /* floor/ceiling width; phone landscape widens it */
+    /* One skirting height for every wall, so the baseboard's top
+       edge runs level around the room and its bottom edge is the
+       floor line itself. The board module is shared too: wall
+       tile columns are 63px, and floorboard end joints and
+       side skirting joints land every 126px (every second tile
+       column) measured from the back wall — floor, boards and
+       baseboard stay in step at any turn. */
+    --skirt-h:calc(var(--room-h) * .045);
+  }
+  @media (min-aspect-ratio:1/1){
+    .hall{--bw:196dvh;--room-h:108dvh;--room-top:-4dvh;--depth:80dvh;--cdepth:20dvh;--persp:130dvh}
+  }
+  @media (min-aspect-ratio:4/3){
+    /* Laptop: short focal length = wide field of view. Back wall
+       projects to ~67vw, side walls take the rest, ceiling/floor
+       bands open up, counter stays a counter. Sizes are in dvh so
+       the scene caps itself on ultrawide screens too. */
+    .hall{--bw:214dvh;--room-h:112dvh;--room-top:-6dvh;--depth:85dvh;--cdepth:22dvh;--persp:105dvh}
+  }
+  .scene{
+    position:absolute;inset:0;overflow:hidden;overflow:clip;
+    perspective:var(--persp);perspective-origin:50% 44%;
+    touch-action:none;cursor:grab;
+  }
+  .scene.dragging{cursor:grabbing}
+  /* The room itself: JS yaws this around the camera point (see
+     renderCam), side to side only — yaw and dolly, pitch and
+     roll locked. No filter/opacity here, those would flatten
+     the 3D. */
+  /* No permanent will-change on the room/cover layers: three
+     screen-size preserve-3d layers held in GPU memory is what
+     left tiles unpainted on phones after a menu/TV round trip.
+     Transforms still composite while they move. */
+  .room{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+  .room .stand,.room .tv,.room .fridge{pointer-events:auto;touch-action:none}
+  .room.shell{pointer-events:none}
+  .table-room{will-change:auto}
+  .hall-dim{
+    position:absolute;inset:0;z-index:5;background:#000;opacity:.55;
+    pointer-events:none;transition:opacity .95s ease;
+  }
+  .stage.open .hall-dim{opacity:0}
+  .hall-vignette{
+    position:absolute;inset:0;z-index:6;pointer-events:none;
+    background:radial-gradient(ellipse 105% 90% at 50% 46%,transparent 58%,rgba(0,0,0,.42) 100%);
+  }
+
+  /* ---- Room planes: back wall, bent side walls, floor, ceiling ---- */
+  .plane{position:absolute;top:var(--room-top);height:var(--room-h)}
+  .back-wall{
+    left:50%;width:var(--bw);margin-left:calc(var(--bw) * -.5);
+    transform:translateZ(calc(var(--depth) * -1));
+    transform-style:preserve-3d;   /* counter faces step toward you off this wall */
+  }
+  /* Side walls keep their 3D (no overflow clip, which would flatten
+     the fridge box into the wall). Each wall is two coplanar
+     segments: the back segment from its corner to where you stand,
+     then a .wall-ext segment carrying on past you and stopping
+     just short of the camera plane — never crossing it, which is
+     what used to flip extension geometry back over the room as
+     ghost stripes. Two segments, not one long plane, because a
+     single plane that long drops raster tiles at a grazing angle
+     and leaves a blank dark strip beside the fridge. Turning
+     your head therefore never runs out of wall: the room is a
+     closed box around you, not a set with edges you can look
+     past into black. */
+  .left-wall{
+    left:calc(50% - var(--bw) * .5 - var(--depth));width:var(--depth);
+    transform-origin:right center;
+    transform:translateZ(calc(var(--depth) * -1)) rotateY(90deg);
+    transform-style:preserve-3d;
+  }
+  .right-wall{
+    left:calc(50% + var(--bw) * .5);width:var(--depth);
+    transform-origin:left center;
+    transform:translateZ(calc(var(--depth) * -1)) rotateY(-90deg);
+    transform-style:preserve-3d;
+  }
+  /* The past-you run, in the same plane as its wall: six
+     sibling segments stepping away from the wall's near edge —
+     local left on the left wall, local right on the right.
+     Small planes, not one long one,
+     for the same raster reason as the split above: one long
+     extension dropped its middle tiles in the left view and
+     left a black bar. Same tile and orange band throughout. */
+  .wall-ext{
+    position:absolute;top:0;height:100%;width:calc(var(--wall-ext) / 6);
+    background:
+      linear-gradient(180deg,#b96f2a 0 11%,transparent 11%),
+      linear-gradient(180deg,transparent 78%,rgba(46,28,10,.34)),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px,rgba(255,250,238,.35) 62px 63px),
+      repeating-linear-gradient(0deg,#e7dbc4 0 25px,#d8c8ab 25px 26px,#bfae90 26px 27px,#e2d3b8 27px 52px);
+  }
+  /* The tile grout layer is sized to its 63px column and
+     phase-shifted per segment (mod() of the segment's distance
+     from the back corner), so grout lines run unbroken from the
+     back wall, across every segment seam, past where you stand —
+     and every second grout line meets a floorboard end joint
+     and a skirting joint at the floor line. Without the shift
+     each segment restarted its tile pattern and the columns
+     jumped at every seam. Browsers without mod() keep the old
+     per-segment pattern; nothing else changes. */
+  .left-wall .wall-ext{
+    background-image:
+      linear-gradient(180deg,#b96f2a 0 11%,transparent 11%),
+      linear-gradient(90deg,rgba(30,18,6,.18),transparent 70%),
+      linear-gradient(180deg,transparent 78%,rgba(46,28,10,.34)),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px,rgba(255,250,238,.35) 62px 63px),
+      repeating-linear-gradient(0deg,#e7dbc4 0 25px,#d8c8ab 25px 26px,#bfae90 26px 27px,#e2d3b8 27px 52px);
+    background-size:auto,auto,auto,63px 100%,auto;
+    background-position:0 0,0 0,0 0,
+      calc(mod(calc(var(--depth) + var(--wall-ext) * var(--seg,1) / 6),63px)) 0,0 0;
+  }
+  .right-wall .wall-ext{
+    background-image:
+      linear-gradient(180deg,#b96f2a 0 11%,transparent 11%),
+      linear-gradient(270deg,rgba(30,18,6,.18),transparent 70%),
+      linear-gradient(180deg,transparent 78%,rgba(46,28,10,.34)),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px,rgba(255,250,238,.35) 62px 63px),
+      repeating-linear-gradient(0deg,#e7dbc4 0 25px,#d8c8ab 25px 26px,#bfae90 26px 27px,#e2d3b8 27px 52px);
+    background-size:auto,auto,auto,63px 100%,auto;
+    background-position:0 0,0 0,0 0,
+      calc(mod(calc(var(--depth) + var(--wall-ext) * (var(--seg,1) - 1) / 6),63px) * -1) 0,0 0;
+  }
+  .wall-ext.s1{--seg:1}.wall-ext.s2{--seg:2}.wall-ext.s3{--seg:3}
+  .wall-ext.s4{--seg:4}.wall-ext.s5{--seg:5}.wall-ext.s6{--seg:6}
+  /* Segment steps: s1 touches the back segment, s6 ends just
+     short of the camera plane. Siblings, not nested — nested
+     segments flattened into their parent and the left wall's
+     outer segments clipped away, leaving the black bar. Each
+     step is one segment width past the last (calc, because a
+     plain % would measure against the whole wall). */
+  .left-wall .wall-ext.s1{right:calc(100% + var(--wall-ext) * 0 / 6)}
+  .left-wall .wall-ext.s2{right:calc(100% + var(--wall-ext) * 1 / 6)}
+  .left-wall .wall-ext.s3{right:calc(100% + var(--wall-ext) * 2 / 6)}
+  .left-wall .wall-ext.s4{right:calc(100% + var(--wall-ext) * 3 / 6)}
+  .left-wall .wall-ext.s5{right:calc(100% + var(--wall-ext) * 4 / 6)}
+  .left-wall .wall-ext.s6{right:calc(100% + var(--wall-ext) * 5 / 6)}
+  .right-wall .wall-ext.s1{left:calc(100% + var(--wall-ext) * 0 / 6)}
+  .right-wall .wall-ext.s2{left:calc(100% + var(--wall-ext) * 1 / 6)}
+  .right-wall .wall-ext.s3{left:calc(100% + var(--wall-ext) * 2 / 6)}
+  .right-wall .wall-ext.s4{left:calc(100% + var(--wall-ext) * 3 / 6)}
+  .right-wall .wall-ext.s5{left:calc(100% + var(--wall-ext) * 4 / 6)}
+  .right-wall .wall-ext.s6{left:calc(100% + var(--wall-ext) * 5 / 6)}
+  .floor{
+    /* Exactly the room's footprint: as wide as the back wall, so
+       its side edges are the same lines where the side walls meet
+       the floor, and as long as the side walls, so it carries on
+       past you with them. No corner can end inside your view. */
+    position:absolute;pointer-events:none;left:50%;width:var(--shell-w);margin-left:calc(var(--shell-w) * -.5);
+    top:calc(var(--room-top) + var(--room-h));height:var(--side-len);
+    transform-origin:top center;backface-visibility:hidden;
+    transform:translateZ(calc(var(--depth) * -1)) rotateX(90deg);
+    /* Planks run from the back wall toward you, laid out from
+       the room's centre line (a seam on centre, equal 54px
+       boards either side, matching partial boards at both side
+       walls). End joints cross the floor every 126px from the
+       back wall — every second 63px tile column — so a joint
+       meets the grout and the skirting joint at both walls.
+       The joint layer sits ABOVE the plank colour; underneath
+       it, the opaque planks hid every joint and the boards ran
+       the whole room unbroken. */
+    background:
+      linear-gradient(180deg,rgba(0,0,0,.6),transparent 26%,rgba(255,190,120,.12) 62%,rgba(0,0,0,.45)),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 2px,rgba(255,220,170,.07) 2px 3px,transparent 3px 126px),
+      repeating-linear-gradient(90deg,#4c331d 0 2px,#5d4126 2px 56px,#543a20 56px 58px,#6b4a2b 58px 112px);
+    background-size:100% 100%,100% 126px,112px 100%;
+    background-position:0 0,0 0,center top;
+  }
+  /* Skirting / baseboard: one wood strip at the foot of every
+     wall — back wall, both side walls and every past-you
+     segment — all the same height, bottom edge on the floor
+     line, standing proud of its wall so the strips meet at
+     the corners and the floorboards butt into them. It lives
+     in the wall planes, so it turns with the room exactly as
+     the floor does; no strip can float, lag or end mid-view.
+     On the right it stands 50px proud, matching the grass
+     liner's 48px stand-off (see 07-materials-theme.css), so it caps the
+     liner's foot and the liner ends into the skirting, not
+     floating inset from the floor line. */
+  .back-bg::before,.left-wall::after,.right-wall::after,.wall-ext::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:var(--skirt-h);
+    transform:translateZ(6px);pointer-events:none;
+    /* Side skirting joints every 126px, phase-shifted below so
+       each joint stands exactly over a floorboard end joint and
+       under every second tile grout line. */
+    background:
+      linear-gradient(180deg,rgba(255,226,178,.28) 0 2px,transparent 2px),
+      linear-gradient(180deg,transparent 62%,rgba(0,0,0,.5)),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 6px,rgba(255,214,160,.05) 6px 7px,transparent 7px 13px),
+      repeating-linear-gradient(90deg,rgba(0,0,0,.42) 0 2px,rgba(255,226,178,.10) 2px 3px,transparent 3px 126px),
+      linear-gradient(180deg,#5d4126,#46301a);
+    background-size:auto,auto,auto,126px 100%,auto;
+    background-position:0 0,0 0,0 0,0 0,0 0;
+  }
+  .back-bg::before{
+    /* As wide as the floor itself, so on phone landscape the
+       skirting still meets the floor's back edge end to end.
+       One long board across the back: no joints to align with
+       the plank seams running into it. */
+    left:50%;right:auto;width:var(--shell-w);margin-left:calc(var(--shell-w) * -.5);
+    background-image:
+      linear-gradient(180deg,rgba(255,226,178,.28) 0 2px,transparent 2px),
+      linear-gradient(180deg,transparent 62%,rgba(0,0,0,.5)),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 6px,rgba(255,214,160,.05) 6px 7px,transparent 7px 13px),
+      linear-gradient(180deg,#5d4126,#46301a);
+  }
+  /* Joint phase per wall, measured from the back corner like
+     the grout above: right wall runs away from the corner,
+     left wall runs toward it, extensions carry on past you. */
+  .left-wall::after{
+    background-position:0 0,0 0,0 0,calc(mod(var(--depth),126px)) 0,0 0;
+  }
+  .left-wall .wall-ext::after{
+    background-position:0 0,0 0,0 0,
+      calc(mod(calc(var(--depth) + var(--wall-ext) * var(--seg,1) / 6),126px)) 0,0 0;
+  }
+  .right-wall .wall-ext::after{
+    background-position:0 0,0 0,0 0,
+      calc(mod(calc(var(--depth) + var(--wall-ext) * (var(--seg,1) - 1) / 6),126px) * -1) 0,0 0;
+  }
+  /* Right skirting matches the grass liner's stand-off, above. */
+  .right-wall::after,.right-wall .wall-ext::after{transform:translateZ(50px)}
+  .ceiling{
+    /* Same footprint as the floor, mirrored: its side edges are
+       the lines where the side walls meet the ceiling. */
+    position:absolute;pointer-events:none;left:50%;width:var(--shell-w);margin-left:calc(var(--shell-w) * -.5);
+    top:calc(var(--room-top) - var(--side-len));height:var(--side-len);
+    transform-origin:bottom center;backface-visibility:hidden;
+    transform:translateZ(calc(var(--depth) * -1)) rotateX(-90deg);
+    background:
+      radial-gradient(circle 9px at 26% 30%,#fff3da 0 40%,rgba(255,210,140,.35) 70%,transparent 75%),
+      radial-gradient(circle 9px at 74% 30%,#fff3da 0 40%,rgba(255,210,140,.35) 70%,transparent 75%),
+      radial-gradient(circle 9px at 26% 72%,#fff3da 0 40%,rgba(255,210,140,.3) 70%,transparent 75%),
+      radial-gradient(circle 9px at 74% 72%,#fff3da 0 40%,rgba(255,210,140,.3) 70%,transparent 75%),
+      linear-gradient(90deg,transparent 43.5%,#3d352f 43.5%,#554a42 50%,#2c2622 56.5%,transparent 56.5%),
+      linear-gradient(0deg,#241a12,#14100d 70%);
+  }
+  .back-bg{
+    position:absolute;inset:0;
+    /* Warm pool of light under the globes, soft falloff into the
+       corners and down to the counter — texture by light over
+       plaster (see the diorama materials section below). */
+    background:
+      radial-gradient(ellipse 62% 42% at 50% 16%,rgba(255,216,152,.30),transparent 62%),
+      radial-gradient(ellipse 46% 34% at 18% 62%,rgba(255,190,120,.10),transparent 70%),
+      radial-gradient(ellipse 46% 34% at 84% 58%,rgba(120,52,10,.16),transparent 72%),
+      linear-gradient(90deg,rgba(0,0,0,.25),transparent 16%,transparent 84%,rgba(0,0,0,.25)),
+      linear-gradient(180deg,transparent 78%,rgba(46,20,4,.30)),
+      linear-gradient(180deg,#d67c26,#b45f16 72%,#9a4f10);
+  }
+  .side-bg{position:absolute;inset:0}
+  .side-bg::before{ /* orange band along the top, like a real restaurant */
+    content:"";position:absolute;left:0;right:0;top:0;height:11%;
+    background:linear-gradient(180deg,#cf7522,#b45f16);
+  }
+  .left-wall .side-bg{
+    background:
+      linear-gradient(180deg,transparent 80%,rgba(46,28,10,.26)),
+      radial-gradient(ellipse 55% 36% at 30% 22%,rgba(255,220,170,.16),transparent 70%),
+      linear-gradient(90deg,rgba(0,0,0,.35),transparent 58%),
+      repeating-linear-gradient(90deg,transparent 0 62px,rgba(160,145,120,.5) 62px 64px),
+      repeating-linear-gradient(0deg,#e8ddcb 0 26px,#cfc0a8 26px 28px);
+  }
+  .right-wall .side-bg{
+    background:
+      linear-gradient(180deg,transparent 80%,rgba(46,28,10,.26)),
+      radial-gradient(ellipse 55% 36% at 70% 22%,rgba(255,220,170,.13),transparent 70%),
+      linear-gradient(270deg,rgba(0,0,0,.35),transparent 58%),
+      repeating-linear-gradient(90deg,transparent 0 62px,rgba(160,145,120,.5) 62px 64px),
+      repeating-linear-gradient(0deg,#e8ddcb 0 26px,#cfc0a8 26px 28px);
+  }
+
+  /* ---- Left wall: window and wicker lamps ----
+     On the back segment the right edge is the back corner and
+     the left edge is beside you; the extension segment carries
+     on past you from there. Dressing is placed in --depth units
+     on the back segment, so the extension never drags it.
+     The About frame (12-side-walls-about.css) owns the left side
+     of this wall, beside you; the window and its lamps sit
+     farther along, toward the back corner. */
+  .window{
+    position:absolute;left:calc(var(--depth) * .42);top:15%;
+    width:calc(var(--depth) * .30);height:60%;
+    background:linear-gradient(180deg,#cfe4ea,#f2e3c2 70%,#d9c9a4);
+    border:6px solid #3c4a2a;border-radius:6px;overflow:hidden;
+  }
+  .window::before{
+    content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(0deg,rgba(90,80,70,.85) 0 16%,transparent 16%),
+      linear-gradient(90deg,transparent 0 46%,rgba(60,70,60,.8) 46% 50%,transparent 50%),
+      radial-gradient(ellipse 60% 26% at 24% 34%,rgba(150,90,60,.75),transparent 70%),
+      radial-gradient(ellipse 55% 22% at 78% 26%,rgba(120,110,100,.7),transparent 70%);
+  }
+  .window::after{
+    content:"MOMOS";position:absolute;right:6%;bottom:10%;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.14em;
+    font-size:clamp(9px,2vmin,15px);color:#7a4a1e;
+    background:rgba(244,232,212,.85);padding:.35em .6em;border-radius:4px;
+  }
+  .wicker{
+    position:absolute;top:12%;width:calc(var(--depth) * .14);aspect-ratio:.82;
+    background:
+      repeating-linear-gradient(0deg,rgba(90,55,20,.55) 0 2px,transparent 2px 7px),
+      radial-gradient(ellipse at 50% 38%,#ffdca6,#c98d45 72%,#9a6428);
+    border-radius:46% 46% 52% 52%/58% 58% 42% 42%;
+    box-shadow:0 0 34px 8px rgba(255,190,100,.4);
+  }
+  .wicker::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:calc(var(--room-h) * .12);background:#1d1208}
+  .wicker.w1{left:calc(var(--depth) * .46);transform:translateZ(calc(var(--depth) * .07))}
+  .wicker.w2{left:calc(var(--depth) * .60);transform:translateZ(calc(var(--depth) * .05)) scale(.82)}
+
+  /* The fridge is a real box standing in front of the back
+     wall's left end, not a flat card: a glass front facing
+     you, a side panel toward the counter, a far side, and a
+     top. It stands closer to you than the wall behind it —
+     the same foreground presence the TV has on the right —
+     instead of showing its narrow side from the left wall.
+     --fd is how deep the box itself is. */
+  .fridge{
+    --fd:calc(var(--depth) * .2);
+    position:absolute;left:1.2%;top:7%;width:15.8%;height:92%;
+    background:linear-gradient(180deg,#2b2b3c,#191926);border:0;padding:0;text-align:center;
+    border-radius:10px;
+    transform-style:preserve-3d;
+    transform:translateZ(calc(var(--depth) * .24)) rotateY(7deg);
+    transition:transform .9s cubic-bezier(.3,.75,.25,1);
+  }
+  .fridge:active{transform:translateZ(calc(var(--depth) * .24)) rotateY(7deg) scale(.985)}
+  .fridge:focus-visible{outline:none}
+  
+  .fridge-face{position:absolute;display:block;transition:opacity .35s ease}
+  .fridge{cursor:pointer}
+  .stage.fridge-open .fridge{cursor:default}
+  
+  /* Stepping up to it, the fridge comes a little closer still
+     and squares up to you, so its own side panel never hides
+     the inside from where you stand. */
+  .stage.fridge-open .fridge{
+    transform:translateZ(calc(var(--depth) * .28)) rotateY(3deg);
+  }
+  
+  .fridge-side{
+    top:0;bottom:0;width:var(--fd);
+    background:
+      linear-gradient(180deg,rgba(255,220,170,.14),transparent 22%,transparent 78%,rgba(0,0,0,.5)),
+      linear-gradient(90deg,#26263a,#171726 70%,#10101c);
+    border-top:4px solid #17101f;border-bottom:4px solid #17101f;
+  }
+  /* Near side: the panel facing you at the table. It carries the
+     vent slats low down, like the real unit. */
+  .fridge-side-near{
+    left:0;transform-origin:left center;transform:rotateY(-90deg);
+    border-left:4px solid #17101f;
+  }
+  .fridge-side-near::after{
+    content:"";position:absolute;left:14%;right:14%;bottom:3%;height:9%;
+    background:repeating-linear-gradient(0deg,#0a0a14 0 4px,transparent 4px 9px);
+  }
+  .fridge-side-near::before{ /* a soft light falloff toward the front edge */
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 55%,rgba(190,220,255,.16));
+  }
+  .fridge-side-far{
+    right:0;transform-origin:right center;transform:rotateY(90deg);
+    border-right:4px solid #17101f;
+    background:linear-gradient(270deg,#1b1b2c,#10101c);
+  }
+  .fridge-top{
+    left:0;right:0;top:0;height:var(--fd);
+    transform-origin:top center;transform:rotateX(90deg);
+    background:linear-gradient(180deg,#33334a,#1d1d2e);
+    border-left:4px solid #17101f;border-right:4px solid #17101f;
+  }
+
+  /* Inside the fridge: the back wall of the box, lit cold, with
+     one drink per shelf — its picture, name, price, and an Add
+     button right there on the shelf. Sized in em off the fridge
+     itself, so stepping closer scales the whole interior. */
+  .fridge-interior{
+    position:absolute;inset:1.6% 4.5% .8% 7%;display:flex;flex-direction:column;padding-bottom:.35em;
+    font-size:clamp(9px,1.38vmin,15px);
+    background:
+      linear-gradient(90deg,rgba(70,110,140,.35),transparent 14%,transparent 86%,rgba(70,110,140,.35)),
+      linear-gradient(180deg,#eaf6fb,#cfe7f2 46%,#a9cbdf);
+    border:4px solid #17101f;border-radius:10px;overflow:hidden;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset 0 -26px 34px rgba(70,120,160,.35);
+    color:#17303f;
+  }
+  .fridge-interior::after{ /* cold air spilling out once open */
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.75),transparent 34%,transparent 78%,rgba(220,242,252,.55));
+    transition:opacity .8s ease .55s;
+  }
+  .stage.fridge-open .fridge-interior::after{opacity:.5}
+  .fridge-light{
+    flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6em;
+    padding:.7em .8em .55em .8em;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    letter-spacing:.08em;text-transform:uppercase;font-size:1em;color:#2c5a78;white-space:nowrap;
+    background:linear-gradient(180deg,#ffffff,#dceef7);
+    border-bottom:3px solid rgba(120,170,200,.55);
+    box-shadow:0 8px 18px rgba(150,205,240,.65);
+  }
+  
+  /* Five shelf sections, like the real fridge: rows of pop cans
+     up top (side by side where two kinds share a shelf, one whole
+     row where one kind fills it), Sprite and water next, and all
+     four lassis together on the last, bottom shelf. Each shelf
+     ends in a white wire rack the cans stand on. */
+  .drink-shelf{
+    position:relative;flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:.55em;
+    padding:.4em .55em .62em .55em;
+    border-bottom:.34em solid #f4fafc;
+    box-shadow:0 .3em .45em rgba(90,140,175,.35);
+    background:
+      repeating-linear-gradient(90deg,rgba(120,165,195,.5) 0 2px,transparent 2px 11px) 0 100%/100% .55em no-repeat,
+      linear-gradient(180deg,transparent calc(100% - .55em),rgba(210,235,248,.85) calc(100% - .55em)),
+      radial-gradient(ellipse 46% 66% at 24% 42%,rgba(255,255,255,.75),transparent 72%),
+      linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%);
+  }
+
+  .drink-shelf:last-child{border-bottom:0}
+  .drink-card{
+    position:relative;z-index:1;min-width:0;min-height:0;display:flex;flex-direction:column;
+    background:rgba(250,253,255,.92);border:2px solid rgba(120,170,200,.6);
+    border-radius:.9em;overflow:hidden;
+    box-shadow:0 .5em 1em rgba(70,120,160,.28);
+  }
+  .drink-photo{position:relative;flex:1;min-height:1.8em;overflow:hidden;background:#dceef7}
+  .drink-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+
+  .drink-card.lassi .drink-photo{min-height:.7em}
+  .drink-card.lassi .price{font-size:1.05em}
+  .tag{
+    position:absolute;z-index:7;transform:translateX(-50%);
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+    font-size:clamp(10px,1.7vmin,14px);color:var(--cream);white-space:nowrap;
+    background:rgba(8,6,5,.78);border:1px solid rgba(244,232,212,.4);
+    padding:.32em .8em;border-radius:999px;pointer-events:none;
+  }
+
+  /* ---- Back wall: steel hood, globe lights, counter ---- */
+  .hood{
+    position:absolute;left:35%;width:38%;top:19%;height:22%;
+    background:
+      repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 6px),
+      linear-gradient(180deg,#b9bcc0,#8d9096 55%,#6f7278);
+    clip-path:polygon(6% 0,94% 0,100% 100%,0 100%);
+  }
+  .hood::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:26%;
+    background:repeating-linear-gradient(90deg,rgba(30,30,34,.75) 0 10px,rgba(120,124,130,.75) 10px 20px);
+  }
+  .steel{
+    position:absolute;left:33%;width:42%;top:41%;height:18%;
+    background:
+      repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 2px,transparent 2px 5px),
+      linear-gradient(100deg,#9aa0a6,#c6c9cd 38%,#878d94 62%,#b4b8bd);
+  }
+  .steel::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(ellipse 34% 70% at 72% 30%,rgba(150,80,255,.35),transparent 70%);
+  }
+  .globes{position:absolute;left:54%;top:3%;width:31%;transform:translateX(-50%);height:17%}
+  .globes::before{
+    content:"";position:absolute;left:0;right:0;top:52%;height:4px;background:#a87f35;border-radius:2px;
+  }
+  .globes::after{
+    content:"";position:absolute;left:32%;right:32%;top:-18%;height:70%;
+    border-left:3px solid #8a6a2c;border-right:3px solid #8a6a2c;
+  }
+  .globes i{
+    position:absolute;width:13.5%;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle at 36% 32%,#fff8e6,#ffe3ae 55%,#eebd76);
+    box-shadow:0 0 30px 9px rgba(255,205,130,.5);
+  }
+  .globes i:nth-child(1){left:0;top:6%}
+  .globes i:nth-child(2){left:14.5%;top:52%}
+  .globes i:nth-child(3){left:29%;top:12%}
+  .globes i:nth-child(4){left:43.5%;top:56%}
+  .globes i:nth-child(5){left:58%;top:6%}
+  .globes i:nth-child(6){left:72.5%;top:52%}
+  .globes i:nth-child(7){left:86.5%;top:14%}
+
+  /* The counter stands well clear of the fridge: fridge right
+     edge at 22.2% of the back wall, counter left edge at
+     27.5%, in a room widened a touch (--bw above) so the gap
+     reads as open floor/wall between them, not a seam. POS,
+     menu stands, hood, steel and globes shifted right with
+     it; steamer/pot/plant are counter children and follow.
+     The fridge keeps its wall gap and its exact pose, so the
+     close-up framing probe lands as before.
+     The counter has real depth, like a real counter: a dark stone top
+     surface receding from its front edge back to the menus and
+     steel, a slatted wood front standing closer to you than the
+     back wall, and a return arm on the right that comes further
+     toward you with the plant on it. Turning your head a little
+     moves the front against the kitchen behind it — parallax. */
+  .counter{
+    position:absolute;left:27.5%;width:50.5%;top:59%;height:41%;
+    transform-style:preserve-3d;
+  }
+  .counter .face{position:absolute;top:0;height:100%}
+  .counter-front,.counter-return-front,.counter-return-side,.counter-left-side{
+    background:
+      linear-gradient(180deg,rgba(20,12,6,.9) 0 12px,rgba(110,240,160,.5) 12px 15px,transparent 30px),
+      linear-gradient(90deg,rgba(0,0,0,.26),transparent 24%,rgba(255,220,170,.15) 50%,transparent 76%,rgba(0,0,0,.28)),
+      linear-gradient(180deg,transparent 82%,rgba(0,0,0,.42)),
+      repeating-linear-gradient(90deg,#dcb57f 0 7px,#b98d55 7px 9px,#e9c98f 9px 16px,#a87c4c 16px 18px);
+    border:4px solid #2a1608;border-radius:4px;
+  }
+  /* The front runs a little past the return arm's side plane,
+     inside the arm where the return front paints over it. At a
+     hard right turn the arm's side face can sort behind the
+     back wall and leave a see-through slit between the two
+     fronts; this overlap fills it with slats either way, so
+     the counter never splits in two. Phone overrides to 100%. */
+  .counter-front{left:0;width:86%;transform:translateZ(var(--cdepth))}
+  .counter-return-front{
+    left:80%;width:20%;
+    transform:translateZ(calc(var(--cdepth) * 1.95));
+  }
+  .counter-return-side,.counter-left-side{
+    /* side faces catch less light than the front */
+    background:
+      linear-gradient(180deg,rgba(20,12,6,.9) 0 12px,rgba(110,240,160,.35) 12px 15px,transparent 30px),
+      linear-gradient(90deg,rgba(0,0,0,.38),rgba(0,0,0,.12)),
+      linear-gradient(180deg,transparent 82%,rgba(0,0,0,.45)),
+      repeating-linear-gradient(90deg,#c9a468 0 7px,#a87c4c 7px 9px,#d9b57e 9px 16px,#96703f 16px 18px);
+    transform-origin:left center;
+  }
+  .counter-return-side{
+    left:80%;width:calc(var(--cdepth) * .95);
+    transform:translateZ(var(--cdepth)) rotateY(-90deg);
+  }
+  .counter-left-side{
+    left:0;width:var(--cdepth);
+    transform:rotateY(-90deg);
+  }
+  .counter-top,.counter-return-top{
+    position:absolute;top:0;
+    transform-origin:top center;transform:rotateX(90deg);
+    background:
+      linear-gradient(90deg,transparent 30%,rgba(255,220,170,.16) 46%,transparent 62%),
+      linear-gradient(180deg,#4a4036,#241d16 55%,#14100c);
+  }
+  .counter-top{left:-1.5%;width:81.5%;height:var(--cdepth)}
+  .counter-return-top{left:80%;width:21.5%;height:calc(var(--cdepth) * 1.95)}
+  .counter-top::after,.counter-return-top::after{ /* green LED strip under the front edge */
+    content:"";position:absolute;left:0;right:0;bottom:0;height:6px;
+    background:#69f0ae;box-shadow:0 0 16px 3px rgba(105,240,174,.75);
+  }
+  .counter-return-top::before{ /* LED along the return's inner edge too */
+    content:"";position:absolute;left:0;top:0;bottom:0;width:6px;
+    background:#69f0ae;box-shadow:0 0 16px 3px rgba(105,240,174,.6);
+  }
+  /* Bamboo steamer sitting mid-depth on the countertop */
+  .counter-steamer{
+    position:absolute;left:17%;bottom:100%;width:13%;height:16%;
+    transform:translateZ(calc(var(--cdepth) * .6));
+    background:
+      radial-gradient(ellipse 90% 34% at 50% 8%,#e9c98f 0 58%,#b98d55 72%,transparent 73%),
+      repeating-linear-gradient(0deg,#c99a63 0 9px,#a87c4c 9px 12px);
+    border:3px solid #6e4a22;border-radius:10px 10px 14px 14px/16px 16px 12px 12px;
+    box-shadow:0 12px 18px rgba(0,0,0,.45);
+  }
+  /* Plant pot on the return arm, near its front end */
+  .counter-pot{
+    position:absolute;right:6%;bottom:100%;width:15%;height:20%;
+    transform:translateZ(calc(var(--cdepth) * 1.5));
+    background:repeating-linear-gradient(90deg,#c99a63 0 7px,#a87c4c 7px 9px,#dcb27c 9px 16px);
+    border:4px solid #2a1608;border-radius:6px;
+    box-shadow:0 14px 22px rgba(0,0,0,.5);
+  }
+  .counter-pot::before{content:"";position:absolute;left:-5%;right:-5%;top:-9%;height:16%;background:#241a12;border-radius:4px}
+  .counter-plant{
+    /* Grass grows out of the pot, not pasted on its front: the
+       blade base (centre of the SVG, pot centre 86.5%) sits at
+       bottom:115%, below the pebble rim (pot spans 100%–120%),
+       and a hair behind the pot's plane, so the pot front hides
+       the convergence point and the blades emerge from inside.
+       Fan narrowed so it rises out of the pot instead of
+       sticking out sideways past it. */
+    position:absolute;left:76.5%;bottom:112%;width:20%;height:auto;
+    transform:translateZ(calc(var(--cdepth) * 1.5 - 2px)) scaleX(.75);
+    pointer-events:none;
+  }
+  .pos{
+    position:absolute;left:30%;bottom:41%;width:8.5%;height:17%;
+    background:#23262b;border:4px solid #17101f;border-radius:7px;
+    box-shadow:0 10px 20px rgba(0,0,0,.45);
+  }
+  .pos::before{
+    content:"ORDER";position:absolute;inset:9% 7% 22%;
+    display:grid;place-items:center;text-align:center;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.1em;
+    font-size:clamp(9px,2.2vmin,15px);color:#bfe3ff;border-radius:3px;
+    background:linear-gradient(118deg,#3a4149 0 42%,#14161a 43% 100%);
+  }
+  .pos::after{
+    content:"";position:absolute;left:38%;right:38%;bottom:-16%;height:16%;
+    background:#14161a;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);
+  }
+  .straws{
+    position:absolute;left:66.5%;bottom:41%;width:3.4%;height:13%;
+    background:linear-gradient(180deg,#8a6a44,#6e5433);border-radius:3px 3px 5px 5px;
+  }
+  .straws::before{
+    content:"";position:absolute;left:8%;right:8%;bottom:78%;height:85%;
+    background:repeating-linear-gradient(90deg,#f2ede2 0 3px,#cfc8b8 3px 5px);
+    border-radius:2px 2px 0 0;
+  }
+  .steam{position:absolute;left:61.5%;bottom:57%;display:flex;gap:10px;pointer-events:none}
+  .steam i{
+    width:6px;height:38px;border-radius:50%;
+    background:linear-gradient(180deg,transparent,rgba(255,246,230,.8),transparent);
+    filter:blur(3px);animation:steamUp 3.2s ease-in-out infinite;
+  }
+  .steam i:nth-child(2){animation-delay:-1.1s;height:50px}
+  .steam i:nth-child(3){animation-delay:-2.2s}
+  @keyframes steamUp{0%,100%{transform:translateY(5px) scaleY(.85);opacity:.45}50%{transform:translateY(-7px) scaleY(1.1);opacity:.95}}
+
+  /* The two counter menu stands — tap one and it comes to you */
+  .stand{
+    position:absolute;bottom:41%;width:10.5%;height:25%;z-index:5;
+    background:#17130f;
+    border:0;outline:0;border-radius:0;color:var(--cream);
+    padding:0;text-align:left;overflow:hidden;
+    box-shadow:none;
+    transition:box-shadow .25s ease;   /* no opacity fade: menu-away is instant */
+  }
+  /* While its menu is in your hands (or flying), its counter
+     spot is empty — no ghost, no afterimage. It reappears only
+     when the return flight lands (restoreMenuSource). */
+  .stand.menu-away{opacity:0;visibility:hidden}
+  .stand:hover,.stand:focus-visible{transform:translateY(-6px) scale(1.05)}
+  .stand:active{transform:scale(.97)}
+  .stand.s1{left:43.8%;transform:rotate(-2deg)}
+  .stand.s2{left:55.3%;transform:rotate(1.6deg)}
+  .stand.s1:hover{transform:rotate(-2deg) translateY(-6px) scale(1.05)}
+  .stand.s2:hover{transform:rotate(1.6deg) translateY(-6px) scale(1.05)}
+  .stand h3{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    font-size:clamp(9px,2.3vmin,15px);color:#f4e8d4;line-height:1.1;margin:10px 8px 8px;
+  }
+  .stand i{display:block;height:4px;border-radius:2px;background:rgba(244,232,212,.55);margin:7px 8px}
+  .stand i:nth-child(3){width:calc(84% - 16px)}.stand i:nth-child(4){width:calc(64% - 16px)}
+  .stand i:nth-child(5){width:calc(92% - 16px)}.stand i:nth-child(6){width:calc(52% - 16px)}
+  /* No pulsing outline: it read as a frame around the board */
+  .stand .pulse{display:none}
+
+  /* TV, upper right above the plant — the order screen itself.
+     What you see on it from across the room is exactly what you
+     get up close: same header, same lines, same total, same
+     buttons. Everything inside is sized in cqw (a share of the
+     TV's own width), so the screen never re-lays-out — walking
+     closer only makes the same screen bigger and readable.
+     The TV never opens or flies anywhere; you move, it stays. */
+  .tv{
+    --tv-h:28.5%;
+    position:absolute;left:66%;top:4%;width:25%;height:var(--tv-h);z-index:6;
+    background:linear-gradient(118deg,#23262b 0 38%,#0b0d10 39% 62%,#1a1d22 63% 78%,#0b0d10 79%);
+    border:4px solid #17101f;border-radius:7px;
+    color:#eaf2f8;text-align:left;overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,224,178,.22),0 18px 34px rgba(0,0,0,.6);
+    /* Expand stretches the screen itself both up and down
+       from the centre of your view (JS shifts the camera as
+       the height grows), so the TV turns into a longer screen.
+       Width never changes,
+       so the cqw-sized text keeps its size and more order lines
+       simply become visible. The camera does not move. */
+    transition:box-shadow .3s ease,height .75s cubic-bezier(.3,.85,.25,1);
+    /* Hangs just off the wall, in front of the hood and lights
+       behind it, so its whole screen — footer included — always
+       paints clear of them in the 3D room. */
+    transform:translateZ(10px);
+    display:flex;flex-direction:column;cursor:pointer;
+    container-type:inline-size;
+  }
+  .stage.tv-close .tv{cursor:default}
+  /* --tv-stretch is measured in JS so the stretched screen
+     fills the height between small top/bottom margins on any
+     screen, width pinned, header and footer clear. While expanded
+     the Step back hint gives up the bottom strip to the
+     footer; the Back chip at the top still steps you back. */
+  .stage.tv-expanded .tv{height:calc(var(--tv-h) * var(--tv-stretch,1.5))}
+  .stage.tv-close.tv-expanded .step-back{display:none}
+  .tv:hover,.tv:focus-visible{box-shadow:0 18px 34px rgba(0,0,0,.6),0 0 0 2px rgba(120,200,255,.8)}
+  .tv-head{
+    display:flex;justify-content:space-between;align-items:center;flex:none;
+    padding:2.6cqw 4cqw 1.1cqw;
+  }
+  .tv-head h3{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+    font-size:5.8cqw;color:#8fd0ff;line-height:1;
+  }
+  .tv-head .count{
+    background:var(--red-deep);color:#fff;border-radius:999px;min-width:1.6em;text-align:center;
+    padding:.08em .4em;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:5cqw;line-height:1.15;
+  }
+  .tv-lines{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4cqw .6cqw;scrollbar-width:thin;display:flex;flex-direction:column}
+  .stage.tv-close .tv-lines{touch-action:pan-y}
+  .tv-line{
+    display:flex;align-items:center;gap:2cqw;padding:1.35cqw 0;flex:none;
+    border-bottom:1px dashed rgba(234,242,248,.18);
+  }
+  .tv-line .info{flex:1;min-width:0}
+  /* Full name always, wrapping onto a second line if it needs
+     one — never cut off with …, so near-identical names like
+     Tibetan Authentic Sauce and Tibetan Authentic Salad (and
+     a momo's cooking style) stay tellable apart while you
+     scroll the order. The list scrolls; the line just grows. */
+  .tv-line .name{
+    font-size:4.3cqw;font-weight:600;line-height:1.2;
+    white-space:normal;overflow-wrap:break-word;
+  }
+  .tv-line .unit{font-size:3.4cqw;color:rgba(234,242,248,.62);line-height:1.25}
+  .tv .qty{display:flex;align-items:center;gap:1cqw;flex:none}
+  .tv .qty button{
+    width:7cqw;height:7cqw;border-radius:50%;font-size:4.8cqw;line-height:1;
+    border:1px solid rgba(234,242,248,.45);background:rgba(234,242,248,.08);color:#eaf2f8;
+    pointer-events:none;   /* live only once you have walked up to the TV */
+  }
+  .stage.tv-close .tv .qty button,.stage.tv-close .tv-copy,.stage.tv-close .tv-clear,.stage.tv-close .tv-expand{pointer-events:auto}
+  .tv .qty button:active{transform:scale(.92)}
+  .tv .qty button,.tv-copy,.tv-clear,.tv-expand{position:relative}
+  .tv .qty button::after{content:"";position:absolute;inset:-10px}
+  .tv-copy::after,.tv-clear::after,.tv-expand::after{
+    content:"";position:absolute;inset:-8px -2px;
+  }
+  
+  .tv .qty b{min-width:5cqw;text-align:center;font-size:4.6cqw}
+  /* Included sauce / salad on the TV: count only, no stepper —
+     it follows the momos, and the selection swaps in the menu */
+  .tv .qty.included-qty{min-width:21.8cqw;justify-content:center}
+  .tv-line .line-total{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:4.8cqw;color:#ffd9a0;
+    min-width:12.5cqw;text-align:right;white-space:nowrap;
+  }
+  .tv-empty{
+    font-size:4.6cqw;color:rgba(234,242,248,.68);line-height:1.55;
+    text-align:center;padding:4.5cqw 2cqw;margin:auto 0;
+  }
+  .tv-foot{
+    display:flex;align-items:center;gap:2cqw;flex:none;flex-wrap:nowrap;
+    padding:2cqw 3.4cqw 2.6cqw;border-top:1px solid rgba(234,242,248,.25);
+  }
+  .tv-total{
+    flex:1;min-width:0;white-space:nowrap;display:flex;flex-direction:column;gap:.5cqw;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    line-height:1;
+  }
+  .tv-sum{display:flex;justify-content:space-between;align-items:baseline;gap:2cqw;
+    font-size:3.5cqw;color:rgba(234,242,248,.72);font-variant-numeric:tabular-nums}
+  .tv-sum.grand{font-size:5cqw;color:#ffd9a0;border-top:1px dashed rgba(234,242,248,.28);padding-top:.7cqw}
+  .tv-sum.grand span:first-child{color:#8fd0ff}
+  .tv-copy,.tv-clear,.tv-expand{
+    flex:none;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;
+    letter-spacing:.08em;text-transform:uppercase;font-size:3.8cqw;line-height:1.15;
+    padding:1.6cqw 2.5cqw;white-space:nowrap;border-radius:999px;pointer-events:none;
+    border:1px solid rgba(143,208,255,.65);background:rgba(70,140,200,.18);color:#cfeaff;
+  }
+  .tv-copy:active,.tv-clear:active,.tv-expand:active{transform:scale(.95)}
+  /* Expand sits in the TV's footer, at its bottom edge — the edge
+     that stretches downward. A faint hint from across the room,
+     live and full-strength once you are close. */
+  .tv-expand{opacity:.45}
+  .stage.tv-close .tv-expand{opacity:1}
+  .tv-copy:disabled,.tv-clear:disabled{opacity:.35}
+  .tv-clear{border-color:rgba(226,84,78,.65);background:rgba(226,84,78,.16);color:#ffd2cf}
+  .tv::before{ /* hanging mount */
+    content:"";position:absolute;left:50%;top:-15px;transform:translateX(-50%);
+    width:34%;height:11px;background:#17101f;border-radius:3px;
+    box-shadow:0 -16px 0 -4px #17101f;
+  }
+  .tv.bump{animation:tvBump .55s ease}
+  @keyframes tvBump{30%{box-shadow:0 18px 34px rgba(0,0,0,.6),0 0 0 4px rgba(226,84,78,.9)}}
+
+  /* ---- Right wall: grass mural with neon, plant ----
+     Left edge is the back corner, right edge beside you. */
+  /* The mural runs long, almost the whole wall and past you,
+     like a real one. It stops well above the floor: below it
+     a wood trim, then the white tile liner down to the floor —
+     tile only, no heater in front of it. */
+  .grass{
+    /* The hanging piece itself, centred along its wall: it
+       used to hug the back corner (left .02 of the depth)
+       with the whole tiled run past it empty. Now the piece
+       — same size, same wall, same camera turn — is shifted
+       toward you along the wall, so tile shows at both ends
+       of it in the turned-right view and the neon sits in
+       the middle of the piece and of the wall's composition.
+       It stops short of running past you, so its near edge
+       and a margin of tile stay in frame at every aspect;
+       the wall is not extended and the view does not turn
+       any farther to compensate. The mural sits proud of
+       the tile (translateZ in 07-materials-theme.css) so no tile
+       stripe can paint over it. */
+    position:absolute;left:calc(var(--depth) * .24);top:11%;
+    width:calc(var(--depth) * 1.22);height:61%;
+    border:7px solid #c99a63;border-radius:4px;overflow:hidden;
+    background:
+      radial-gradient(circle 3px at 18% 26%,#3f7a44 98%,transparent),
+      radial-gradient(circle 4px at 66% 58%,#356b3a 98%,transparent),
+      radial-gradient(circle 3px at 84% 20%,#47854d 98%,transparent),
+      radial-gradient(circle 4px at 34% 78%,#2e5d33 98%,transparent),
+      repeating-radial-gradient(circle at 30% 40%,#2c5a31 0 3px,#234a28 3px 6px,#356b3a 6px 9px);
+    background-size:90px 90px,120px 120px,80px 80px,110px 110px,26px 26px;
+    box-shadow:inset 0 0 60px rgba(0,0,0,.55),0 20px 40px rgba(0,0,0,.4);
+  }
+  /* Bottom wall liner under the grass, same long run: a wood
+     trim strip along the top, white subway tile below it all
+     the way to the floor. */
+  .grass-liner{
+    /* Under the grass piece, moving with it (same left and
+       width) so trim, mural and liner stay one hanging unit. */
+    position:absolute;left:calc(var(--depth) * .24);top:72%;
+    width:calc(var(--depth) * 1.22);height:28%;
+    background:
+      linear-gradient(180deg,#c98d45 0 12px,#a8703a 12px 15px,rgba(70,44,16,.55) 15px 17px,transparent 17px),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(140,150,145,.45) 61px 63px),
+      repeating-linear-gradient(0deg,#eef2ee 0 25px,#c9d2cc 25px 27px);
+    box-shadow:inset 0 18px 24px -18px rgba(30,40,34,.5),inset 0 -30px 34px -24px rgba(30,36,30,.55);
+  }
+  .neon{
+    position:absolute;left:35%;top:36%;transform:translate(-50%,-50%) rotate(-2deg);
+    font-family:"Yellowtail",cursive;white-space:nowrap;
+    font-size:clamp(22px,6.5vmin,50px);color:#f3d9ff;
+    text-shadow:0 0 6px #d98cff,0 0 18px #b44dff,0 0 42px #8a2be2,0 0 80px rgba(138,43,226,.8);
+  }
+
+  /* ---- The one showcase table: round, foreground centre, with
+         an empty top — the main showcase. It is
+         YOUR table: standing on one point of the floor in
+         front of the counter, about 1.5x bigger than before.
+         Its translateZ below is that floor point's depth; JS
+         gives this layer the same camera pose as the walls
+         and floor, so turning your head sweeps the table
+         across the floorboards with near-object parallax —
+         faster than the counter, out of frame if you turn
+         far — never screen-fixed, never carried with you.
+         The low bottom
+         offset is because a table this close projects lower and
+         larger, and growing it upward would swallow the counter
+         menus — so it grows toward you instead, its base running
+         off the bottom edge like a table you are sitting at. ---- */
+  /* Walking up to the TV (or the fridge), you pass your table.
+     It gets out of the way at once — a quick fade where it
+     stands, finished and fully hidden (visibility, not just
+     transparent) long before the camera arrives, so no ghost
+     of it hangs over the counter or the TV while you are close.
+     Stepping back, JS keeps it hidden through most of the
+     retreat and only fades it in, in this same spot, once the
+     room is nearly back to normal size — never a translucent
+     table floating over the still-zoomed counter.
+     The fade is on .fg-table itself, never on .table-room:
+     opacity below 1 on that preserve-3d layer would flatten it,
+     the table's translateZ would stop applying mid-fade, and
+     the table would jump smaller, ghost, then jump back bigger
+     at full opacity. Fading the table element leaves its
+     geometry untouched — same position, same size, always. */
+  /* The tabletop lights up for a beat when the menu lands on it */
+  .table .top{transition:box-shadow .3s ease}
+  .stage.menu-on-table .table .top{
+    box-shadow:0 18px 0 -4px #5d3a18,0 30px 40px rgba(0,0,0,.55),
+      0 0 0 4px rgba(232,134,46,.75),0 0 54px 10px rgba(232,134,46,.45);
+  }
+  .fg-table{
+    position:absolute;pointer-events:none;
+    left:50%;bottom:4dvh;width:calc(var(--bw) * .375);height:calc(var(--room-h) * .285);
+    transform:translateX(-50%) translateZ(calc(var(--depth) * .34));
+    opacity:1;visibility:visible;
+    transition:opacity .2s ease,visibility 0s linear 0s;
+  }
+  .table-room.table-gone .fg-table{
+    opacity:0;visibility:hidden;
+    transition:opacity .14s ease-out,visibility 0s linear .14s;
+  }
+  .table .top{
+    position:absolute;left:0;right:0;top:0;height:58%;
+    background:
+      radial-gradient(ellipse 62% 56% at 42% 36%,rgba(255,222,170,.42),transparent 70%),
+      radial-gradient(ellipse 46% 40% at 50% 46%,rgba(255,190,110,.28),transparent 72%),
+      linear-gradient(180deg,#a8703a,#7d4f22);
+    border:4px solid #2a1608;border-radius:50%;
+    box-shadow:0 18px 0 -4px #5d3a18,0 30px 40px rgba(0,0,0,.55);
+  }
+  .table .top::after{ /* inlaid ring on the empty showcase top */
+    content:"";position:absolute;left:17%;right:17%;top:15%;bottom:15%;
+    border:3px solid rgba(244,232,212,.28);border-radius:50%;
+  }
+  .table .leg{position:absolute;left:45.5%;top:52%;width:9%;height:48%;background:linear-gradient(90deg,#2c1a0c,#4a2e16,#2c1a0c);border-radius:0 0 8px 8px}
+  .table .base{
+    position:absolute;left:32%;right:32%;bottom:-2%;height:9%;
+    background:radial-gradient(ellipse at 50% 38%,#5d3a18,#33200f 75%);
+    border:3px solid #201206;border-radius:50%;
+  }
+

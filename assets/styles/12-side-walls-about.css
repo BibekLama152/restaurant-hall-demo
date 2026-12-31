@@ -1,0 +1,246 @@
+/* ============================================================
+   12-side-walls-about.css
+   In simple words: Side walls: neon sign, About poster, About overlay, and its phone twin.
+   Careful: Loaded last so these rules win.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ---- Right wall: neon sign centred in the grass mural ---- */
+.neon-sign{
+  /* Dead centre of the mural both ways. The mural itself is
+     centred along its wall in 02-hall-room.css (shifted
+     toward you, away from the back corner) — the wall and
+     the camera turn are untouched. */
+  left:50%;top:50%;text-align:center;
+  transform:translate(-50%,-50%) rotate(-2deg);
+  padding:.22em .42em;border-radius:999px;
+  pointer-events:none;
+}
+
+/* ---- Left wall: framed About card ----
+   One whole poster, not a framed picture: the photo fills
+   the poster edge to edge and "About us" is printed over
+   its foot — no frame, mat, padding, border or outline.
+   On the left side of the left wall — the end beside you,
+   left of the window (which sits farther toward the back
+   corner in 02-hall-room.css). Proud of the tile like the
+   window (16px) so no grout line paints over it. You turn
+   left to face it, the same way you turn right for the
+   grass piece. */
+.about-frame-btn{
+  padding:0;cursor:pointer;text-align:center;
+  background:none;border:0;outline:0;border-radius:0;box-shadow:none;
+  color:var(--cream);overflow:hidden;
+  pointer-events:auto;touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.about-frame-btn img{
+  position:absolute;inset:0;display:block;
+  width:100%;height:100%;object-fit:cover;
+  pointer-events:none;
+}
+.about-frame-btn span{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:1.6em .3em .5em;
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  letter-spacing:.18em;text-transform:uppercase;line-height:1.1;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);
+  background:linear-gradient(180deg,transparent,rgba(10,6,3,.88) 55%);
+  pointer-events:none;
+}
+.about-frame{
+  position:absolute;left:calc(var(--depth) * .05);top:22%;
+  width:calc(var(--depth) * .29);aspect-ratio:3/4;
+  transform:translateZ(18px);
+  transition:transform .25s ease;
+}
+.about-frame span{font-size:clamp(11px,2.2vmin,17px)}
+@media (hover:hover) and (pointer:fine){
+  .about-frame:hover{transform:translateZ(26px) scale(1.03)}
+}
+.about-frame:active{transform:translateZ(22px) scale(.98)}
+.about-frame:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+
+/* ---- Phone pieces: hidden wherever the real side walls show.
+   On the flat phone room there is no poster on the wall: a
+   small About flyer lies flat on the round table (it lives
+   inside .fg-table in index.html), left of centre and clear
+   of where the menu lands centre-table — a portrait paper
+   copy lying on the wood, turned a few degrees like it was
+   set down by hand, foreshortened by the tabletop angle so
+   its near edge reads wider than its far edge. It rides
+   with the table, so it fades away with it up close to the
+   TV/fridge/booth. */
+.phone-about-frame{display:none}
+@media (max-aspect-ratio:1/1), (max-height:520px){
+  .phone-about-frame{
+    display:flex;position:absolute;z-index:4;
+    /* Table is 118vw wide x 24dvh tall centred on screen
+       (10-motion-phone-paint.css), its top the oval in the upper 66% —
+       an oval only about 0.3 as tall as it is wide, so the
+       tabletop plane foreshortens depth to roughly a third.
+       The flyer lies left of centre on that oval: 16% across
+       the table (about 10vw from the screen's left edge) and
+       27% of the table wide, big enough that even squashed
+       flat it keeps a tappable height and a readable caption.
+       Its untransformed portrait box starts above the table
+       (top:-12%) because the tilt is around its centre: only
+       the projected third of its length shows, a little
+       toward the far side of the oval with all four corners
+       on the wood, clear of the menu's landing spot
+       centre-table. Overflow visible so its shadow can spill
+       onto the wood past the paper's edges; the photo and
+       caption clip themselves to the paper instead. */
+    left:16%;top:-12%;width:27%;aspect-ratio:3/4;
+    overflow:visible;
+    /* Lying on the table, raised just a touch from dead flat:
+       rotateX(70deg) leaves cos(70deg) ~ 0.34 of the paper's
+       length on screen, so the flyer reads as a shallow
+       trapezoid on the wood with its face a little more open
+       to you, never upright or hovering. Perspective widens
+       the near (bottom) edge over the far edge, and rotateZ
+       is the slight hand-set turn in the plane of the paper. */
+    --flyer-tilt:70deg;
+    transform:perspective(700px) rotateX(var(--flyer-tilt)) rotateZ(-4deg);
+    transform-origin:50% 50%;
+    /* A printed paper flyer, not a dark card: cream sheet
+       with the photo inset on it and the caption printed on
+       the paper strip below. Thin paper edge — a darker
+       thickness line under the near edge and a contact
+       shadow pooling in the table plane toward the viewer
+       (local offsets, so the shadow foreshortens with the
+       paper and stays glued to the wood under all four
+       corners). */
+    border:2px solid #f7ecd4;border-radius:3px;
+    background:linear-gradient(180deg,#f7ecd4,#ead9b8);
+    box-shadow:0 7px 0 rgba(96,62,30,.95),
+      0 20px 14px rgba(20,10,2,.5);
+    transition:transform .2s ease;
+  }
+  .phone-about-frame img{
+    inset:auto;top:3.5%;left:4%;width:92%;height:76%;
+    border-radius:2px;
+  }
+  .phone-about-frame span{border-radius:0 0 2px 2px}
+  /* Warm light from the globes above: the near edge catches
+     a little of it, the far edge sits in softer shade. */
+  .phone-about-frame::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    border-radius:2px;
+    background:linear-gradient(180deg,rgba(20,10,2,.18),transparent 38%,
+      rgba(255,226,180,.10) 100%);
+  }
+  .phone-about-frame span{
+    /* Printed on the paper strip under the photo: dark ink
+       on cream. Sized up before the tilt squashes it, so
+       "About us" stays readable lying flat. */
+    z-index:1;display:grid;place-items:center;min-height:17%;
+    white-space:nowrap;
+    font-size:clamp(14px,4.2vw,18px);letter-spacing:.12em;
+    padding:.2em .3em;color:#3a2412;text-shadow:none;
+    background:linear-gradient(180deg,#f7ecd4,#ead9b8);
+  }
+  .phone-about-frame:active{
+    transform:perspective(700px) rotateX(var(--flyer-tilt)) rotateZ(-4deg) scale(.96);
+  }
+  .phone-about-frame:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+}
+/* Phone sideways: wider, shorter flat room, table 72vw x
+   36dvh (10-motion-phone-paint.css). The flyer stays lying flat on the
+   oval, left of centre, a touch wider against the narrower
+   table so it keeps a tappable size. The counter front runs 63.5%–98% of the
+   back wall here but the table covers it from about 80%
+   down, so the small tag sits on the upper-right visible
+   slats at 68%, still below the menus. */
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  .phone-about-frame{
+    /* The sideways oval is flatter still (72vw wide, top
+       only ~0.15 as tall), so the paper tips further back
+       to stay near its plane — raised the same small step
+       and set a little toward the far side as portrait;
+       a touch wider against the narrower table keeps it
+       tappable. */
+    left:15%;top:-14%;width:18%;
+    --flyer-tilt:76deg;
+  }
+  .phone-about-frame span{font-size:clamp(12px,2.2vw,17px)}
+}
+
+/* ---- About overlay: same card family as the detail cards ---- */
+.about-view{
+  position:absolute;inset:0;z-index:39;display:grid;place-items:center;
+  padding:18px;padding-bottom:calc(18px + var(--bottom-pad));
+  background:rgba(5,3,2,.66);perspective:1100px;
+}
+.about-view[hidden]{display:none}
+.about-card{
+  position:relative;width:min(92vw,580px);
+  max-height:calc(100dvh - 36px - var(--bottom-pad));overflow-y:auto;
+  display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);
+  background:linear-gradient(180deg,#2b1d11,#1a120a);
+  border:1px solid rgba(244,232,212,.32);border-radius:20px;
+  box-shadow:0 34px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,240,210,.16);
+  color:var(--cream);
+}
+.about-view.show .about-card{animation:detail-flip .45s cubic-bezier(.2,.8,.25,1)}
+.about-photo{min-height:100%;background:#2a1c10;
+  border-radius:20px 0 0 20px;overflow:hidden}
+.about-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.about-body{padding:22px 22px 20px;display:flex;flex-direction:column}
+.about-over{
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;
+  letter-spacing:.3em;text-transform:uppercase;font-size:12.5px;color:var(--orange);
+}
+.about-body h2{
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+  text-transform:uppercase;font-size:34px;line-height:1.02;margin:2px 0 12px;
+}
+.about-copy{font-size:16px;line-height:1.55;color:var(--cream);margin-bottom:12px}
+.about-copy strong{color:#fff}
+.about-demo{
+  margin:12px 0 14px;color:rgba(244,232,212,.68);
+  font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;
+}
+.about-back{margin-top:auto;width:100%}
+.about-card .about-close{
+  position:absolute;top:10px;right:10px;z-index:2;
+  width:40px;height:40px;font-size:17px;
+  background:#000;border:1px solid rgba(244,232,212,.65);color:#fff;
+  box-shadow:0 8px 18px rgba(0,0,0,.45);
+}
+@media (hover:hover) and (pointer:fine){
+  .about-card .about-close:hover{background:#000}
+}
+
+/* Narrow / portrait: photo on top, words under it, one column
+   that never clips at phone width or short landscape height. */
+@media (max-width:560px), (max-height:520px){
+  .about-card{grid-template-columns:minmax(0,1fr);width:min(92vw,430px);
+    box-shadow:0 18px 36px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,210,.16)}
+  .about-photo{aspect-ratio:16/8;min-height:0;border-radius:20px 20px 0 0}
+  .about-body{padding:16px 18px 18px}
+  .about-body h2{font-size:29px}
+  .about-copy{font-size:15px;line-height:1.45}
+}
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  /* Short landscape keeps two columns so the card fits the
+     height without scrolling past the Back button. */
+  .about-card{grid-template-columns:minmax(0,38%) minmax(0,62%);width:min(92vw,560px)}
+  .about-photo{aspect-ratio:auto;min-height:100%;border-radius:20px 0 0 20px}
+  .about-body{padding:14px 18px 14px}
+  .about-body h2{font-size:26px;margin-bottom:8px}
+  .about-copy{font-size:14px;line-height:1.45;margin-bottom:8px}
+  .about-demo{margin:9px 0 11px}
+  .about-back{min-height:42px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .about-frame,.phone-about-frame{transition:none}
+  .about-frame:hover,.about-frame:active{transform:translateZ(18px)}
+  /* Still lying flat on the table, just no press-down shrink */
+  .phone-about-frame:active{
+    transform:perspective(700px) rotateX(var(--flyer-tilt,73deg)) rotateZ(-4deg);
+  }
+  .about-view.show .about-card{animation:none}
+}

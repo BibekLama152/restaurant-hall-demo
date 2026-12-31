@@ -1,0 +1,136 @@
+/* ============================================================
+   05-cover-curtain.css
+   In simple words: The cover you see first: curtain halves, momo emblem, Enter button and eyelids.
+   Careful: The right curtain half is a clone made in 01-page-elements.js.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ================================================================
+     COVER — emblem, curtain halves, eyelid opening.
+     Shown on every open/reopen; Enter button, Enter/Space key,
+     or your double-tap goes inside.
+     ================================================================ */
+  .half{
+    position:absolute;top:0;bottom:0;width:50.5%;z-index:50;overflow:hidden;overflow:clip;
+    background:var(--black);
+    transition:transform 1.05s cubic-bezier(.3,.7,.3,1);
+  }
+  .half.left{left:0;transform-origin:left center;transform:translateX(0)}
+  .half.right{right:0;transform-origin:right center;transform:translateX(0)}
+  .half::after{ /* fabric folds as the curtain gathers */
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4;
+    background:repeating-linear-gradient(90deg,
+      rgba(0,0,0,.85) 0 14px, rgba(255,214,170,.14) 14px 22px,
+      rgba(0,0,0,.55) 22px 40px, rgba(255,214,170,.05) 40px 48px);
+    transition:opacity 1.2s ease .15s;
+  }
+  .half.left::before,.half.right::before{
+    content:"";position:absolute;top:0;bottom:0;width:34px;z-index:3;pointer-events:none;opacity:0;
+    transition:opacity 1s ease .2s;
+  }
+  .half.left::before{right:0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.8))}
+  .half.right::before{left:0;background:linear-gradient(270deg,transparent,rgba(0,0,0,.8))}
+  /* One tap on the cover: the curtain parts just a crack — a
+     peek of the hall and its light down the middle — then
+     settles shut again. The hint says what the second tap does. */
+  .stage.peek .half{transition-duration:.45s}
+  .stage.peek .half.left{transform:translateX(-7%)}
+  .stage.peek .half.right{transform:translateX(7%)}
+  .stage.peek .half::after,.stage.peek .half::before{opacity:.55}
+  /* The curtain gathers as it pulls away, then leaves the screen
+     completely — no side panels stay behind in the hall. */
+  .stage.open .half.left{transform:translateX(-102%)}
+  .stage.open .half.right{transform:translateX(102%)}
+  .stage.open .half::after,.stage.open .half::before{opacity:1}
+  .stage.open .half{pointer-events:none}
+
+  .cover-inner{
+    position:absolute;top:0;height:100%;width:100vw;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:28px 24px calc(24px + var(--bottom-pad));
+    background:
+      radial-gradient(ellipse 90% 55% at 50% 30%,rgba(232,134,46,.16),transparent 65%),
+      var(--black);
+  }
+  .half.left .cover-inner{left:0}
+  .half.right .cover-inner{right:0}
+  .focus{animation:focusIn 1.15s ease-out both}
+  @keyframes focusIn{
+    0%{filter:blur(18px) brightness(1.25);transform:scale(1.05)}
+    38%{filter:blur(7px) brightness(1.1);transform:scale(1.02)}
+    55%{filter:blur(11px) brightness(1.14);transform:scale(1.025)}
+    100%{filter:blur(0) brightness(1);transform:scale(1)}
+  }
+  
+  .cover-inner .place{
+    margin-top:6px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;
+    letter-spacing:.34em;text-transform:uppercase;font-size:14px;color:var(--orange);
+  }
+  .cover-inner .about{
+    margin-top:12px;max-width:38ch;font-size:16.5px;line-height:1.55;color:var(--cream-dim);
+  }
+  .cover-inner .about strong{color:var(--cream);font-weight:600}
+  .hint{
+    margin-top:30px;display:inline-flex;align-items:center;gap:10px;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
+    font-size:min(16px,4.4vw);color:var(--cream);white-space:nowrap;
+    background:rgba(244,232,212,.07);border:1px solid rgba(244,232,212,.35);
+    border-radius:999px;padding:13px 22px;min-height:50px;
+    /* Finite transform pulse: an infinite box-shadow pulse
+       repainted the cover every frame and never let it rest. */
+    animation:hintPulse 2.6s ease-in-out .8s 3;
+    transition:transform .15s ease,background .25s ease;
+  }
+  .hint:active{transform:scale(.96)}
+  .hint .heart{color:var(--red);font-size:15px;letter-spacing:0}
+  @keyframes hintPulse{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.035)}
+  }
+  .hint.nudge{animation:none;transform:scale(1.06);background:rgba(226,84,78,.18)}
+  .cover-inner .demo-label{margin-top:22px}
+
+  .lid{position:absolute;left:0;right:0;height:50.5%;z-index:60;background:#000;pointer-events:none}
+  /* Once you have been inside, the cover you come back to is the
+     finished cover — no replayed blur, no eyelids, ever. */
+  .stage.cover-settled .focus{animation:none;filter:none;transform:none}
+  .stage.cover-settled .lid{display:none}
+  .lid.top{top:0;animation:lidTop 1.15s cubic-bezier(.5,.05,.3,1) both}
+  .lid.bottom{bottom:0;animation:lidBottom 1.15s cubic-bezier(.5,.05,.3,1) both}
+  @keyframes lidTop{
+    0%{transform:translateY(0)}34%{transform:translateY(-58%)}
+    52%{transform:translateY(-30%)}100%{transform:translateY(-102%);visibility:hidden}
+  }
+  @keyframes lidBottom{
+    0%{transform:translateY(0)}34%{transform:translateY(58%)}
+    52%{transform:translateY(30%)}100%{transform:translateY(102%);visibility:hidden}
+  }
+
+  /* Edge micro-labels exist only on the wide cover (below);
+     the phone cover is untouched. */
+  .cover-micro{display:none}
+  /* Laptop / tablet-landscape: the emblem column sits centred
+     and quiet labels hold the edges, so the wide cover reads
+     composed instead of centred-in-a-void. Both curtain halves
+     clone the same content, so the split still lines up.
+     Phone rules above never see this. */
+  @media (min-aspect-ratio:1/1) and (min-height:521px){
+    .cover-inner{padding-left:var(--space-5);padding-right:var(--space-5)}
+    .cover-micro{
+      display:block;position:absolute;z-index:2;pointer-events:none;
+      font-family:var(--font-display);font-weight:600;
+      font-size:var(--text-micro);letter-spacing:var(--track-wider);
+      text-transform:uppercase;color:rgba(244,232,212,.52);
+      white-space:nowrap;
+    }
+    .cover-micro-left{
+      left:26px;top:50%;transform:translateY(-50%) rotate(180deg);
+      writing-mode:vertical-rl;
+    }
+    .cover-micro-right{
+      right:26px;top:50%;transform:translateY(-50%);
+      writing-mode:vertical-rl;color:rgba(232,134,46,.62);
+    }
+    .cover-micro-corner{right:34px;bottom:calc(28px + var(--bottom-pad))}
+  }

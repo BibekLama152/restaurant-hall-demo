@@ -1,0 +1,315 @@
+/* ============================================================
+   08-fridge-cabinet.css
+   In simple words: Phone counter fixes plus the open-front fridge box and drink stepper finish.
+   Careful: Later phone fixes are in 10-motion-phone-paint.css.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* Phone ceiling stays warm and lit, with the same recessed halos */
+  @media (max-aspect-ratio:1/1){
+    .ceiling{
+      background:
+        radial-gradient(circle 30px at 24% 42%,rgba(255,236,200,.95) 0 16%,rgba(255,210,140,.36) 46%,transparent 72%),
+        radial-gradient(circle 30px at 76% 42%,rgba(255,236,200,.95) 0 16%,rgba(255,210,140,.36) 46%,transparent 72%),
+        radial-gradient(circle 24px at 50% 68%,rgba(255,232,190,.92) 0 16%,rgba(255,210,140,.3) 46%,transparent 72%),
+        linear-gradient(90deg,transparent 44%,#453322 44%,#63482c 50%,#332416 56%,transparent 56%),
+        linear-gradient(0deg,#6e441c,#402810 72%,#261708);
+    }
+  }
+
+  /* Phone counter, neat and whole: it used to run past both
+     edges of the phone and read as cut off. Now it sits farther
+     back (shallower stand-off from the wall) as one long,
+     flush counter — no return arm jutting toward you — with
+     curved, rounded ends and curve shading, both sides fully
+     inside the frame with wall showing beside them. On screen
+     it is wider than the cut-off one ever showed. */
+  @media (max-aspect-ratio:1/1){
+    .hall{--cdepth:14vw}
+    .counter{left:12%;width:76%;top:56%;height:44%}
+    .pos,.stand,.straws{bottom:44%}
+    .steam{bottom:56%}
+    .counter-return-front,.counter-return-side,.counter-return-top{display:none}
+    .counter-front{
+      width:100%;
+      border-radius:44px 44px 26px 26px;
+      box-shadow:inset 34px 0 34px -20px rgba(46,24,6,.62),
+        inset -34px 0 34px -20px rgba(46,24,6,.62),
+        inset 0 1px 0 rgba(255,240,210,.5);
+    }
+    .counter-top{
+      left:-1%;width:102%;
+      border-radius:10px 10px 44px 44px;
+    }
+    .counter-left-side{border-radius:26px 0 0 18px}
+    .counter-pot{right:4%;transform:translateZ(calc(var(--cdepth) * .55))}
+    .counter-plant{left:77%; /* grass centred in the pot (centre 88.5%), base inside it */transform:translateZ(calc(var(--cdepth) * .55 - 2px)) scaleX(.75)}
+  }
+  /* Phone landscape gets the same whole, curved counter. */
+  @media (min-aspect-ratio:1/1) and (max-height:520px){
+    .hall{--cdepth:15dvh}
+    .counter{left:14%;width:72%;top:56%;height:44%}
+    .pos,.stand,.straws{bottom:44%}
+    .steam{bottom:56%}
+    .counter-return-front,.counter-return-side,.counter-return-top{display:none}
+    .counter-front{
+      width:100%;
+      border-radius:36px 36px 22px 22px;
+      box-shadow:inset 30px 0 30px -18px rgba(46,24,6,.62),
+        inset -30px 0 30px -18px rgba(46,24,6,.62),
+        inset 0 1px 0 rgba(255,240,210,.5);
+    }
+    .counter-top{left:-1%;width:102%;border-radius:8px 8px 36px 36px}
+    .counter-pot{right:4%;transform:translateZ(calc(var(--cdepth) * .55))}
+    .counter-plant{left:77%; /* grass centred in the pot (centre 88.5%), base inside it */transform:translateZ(calc(var(--cdepth) * .55 - 2px)) scaleX(.75)}
+  }
+
+  /* Fridge as a real deep box standing a half-step farther back
+     toward the counter wall, one fridge only: no background
+     panel on the fridge element itself (that flat rectangle
+     lagged behind the door and interior as a duplicate ghost
+     whenever the camera moved), no fading faces. Cabinet side
+     and top with panel seams and vents, an open front with no
+     door, and shelves recessed inside cavity walls. Pushed back
+     like this it reads as part of the room at the counter's end
+     instead of looming in the foreground, and a turn to the
+     grass wall leaves it behind you, out of frame. */
+  .fridge{
+    --fd:calc(var(--depth) * .24);
+    /* How far the shelves sit back inside the box, behind the
+       cabinet frame. Only a shallow lip now: the fridge stands
+       far to your left, so you always meet it at a steep angle,
+       and a deep recess slid the whole shelf screen sideways
+       behind the frame — the right drink column and its Add
+       buttons hid behind the cabinet side in the hall and
+       clipped at the frame edge up close. With the shelves
+       nearly in the cabinet's own plane, cabinet, cavity lip
+       and shelves share one set of bounds and move as one
+       assembly at every angle; the cavity depth reads from
+       the painted wall shading and shelf slabs inside (08),
+       not from parallax. */
+    --recess:calc(var(--fd) * .05);
+    /* Freestanding, not wedged into the corner: the cabinet
+       starts 3.2% of the back wall clear of the tile/window
+       wall and stands slightly farther back than before
+       (translateZ .10 of the room depth, below), so a visible
+       strip of wall and floor separates it from the corner on
+       its left, while its right edge (22.2% in plan, farther
+       back once turned) still ends well clear of the counter,
+       whose left edge now stands at 27.5%. The close-up
+       framing probe re-centres it as before. */
+    left:3.2%;width:19%;top:9%;height:86%;
+    background:transparent;border-radius:0;
+    /* No transition on the cabinet itself: it must move in the
+       same frame as the room, never lag behind it as a ghost
+       copy while you pan or the cover curtain moves. */
+    transition:none;
+    /* Turned 20 degrees anticlockwise (from above): the front
+       angles out toward the middle of the hall and the left
+       cabinet side shows, so it reads as a real box standing
+       in the room, not a screen on the wall. Stepped up to it
+       the camera turns farther left to meet it (FRIDGE_YAW in
+       05-hall-camera.js), so the shelves still face you
+       straight and centred, both drink columns clear of the
+       cavity walls — the shallow recess above is what keeps
+       the far column from hiding behind the frame at this
+       angle. */
+    transform:translateZ(calc(var(--depth) * .10)) rotateY(20deg);
+  }
+  .fridge:active{transform:translateZ(calc(var(--depth) * .10)) rotateY(20deg)}
+  .stage.fridge-open .fridge{
+    /* Same pose open or shut: the fridge never jumps closer
+       in the frame you tap it — only the camera moves, so
+       the approach is one smooth transform with no pop or
+       ghost copy of the cabinet. The framing probe measures
+       this same pose and solves the walk-up to match. */
+    transform:translateZ(calc(var(--depth) * .10)) rotateY(20deg);
+  }
+  .fridge-face{transition:none;backface-visibility:hidden}
+  /* Cabinet shell and cavity walls never intercept a drink tap.
+     The shell is a solid box, so its sides and top paint from
+     either face: seen edge-on while you pan, a side panel is
+     what stops the recessed shelves peeking out past the
+     cabinet frame as a stray strip against the wall. */
+  .fridge-side,.fridge-top,.fridge-cavity{pointer-events:none}
+  .fridge-side,.fridge-top{backface-visibility:visible}
+  .fridge-side{
+    width:var(--fd);
+    background:
+      linear-gradient(180deg,rgba(255,224,178,.20),transparent 16%,transparent 78%,rgba(0,0,0,.6)),
+      repeating-linear-gradient(0deg,transparent 0 118px,rgba(0,0,0,.35) 118px 120px,rgba(255,232,196,.10) 120px 121px),
+      linear-gradient(90deg,#343442,#22222f 55%,#15151f);
+    border-top:1px solid rgba(255,232,196,.22);
+    border-bottom:1px solid rgba(0,0,0,.7);
+  }
+  .fridge-side-far{
+    background:
+      linear-gradient(180deg,rgba(255,224,178,.16),transparent 16%,transparent 78%,rgba(0,0,0,.62)),
+      repeating-linear-gradient(0deg,transparent 0 118px,rgba(0,0,0,.38) 118px 120px,rgba(255,232,196,.09) 120px 121px),
+      linear-gradient(270deg,#2e2e3c,#1d1d29 55%,#12121b);
+  }
+  .fridge-side-far::after{ /* vent slats low on the cabinet side */
+    content:"";position:absolute;left:16%;right:16%;bottom:3.5%;height:8%;
+    background:repeating-linear-gradient(0deg,#08080f 0 4px,transparent 4px 9px);
+  }
+  .fridge-top{
+    height:var(--fd);
+    background:
+      linear-gradient(90deg,rgba(255,224,178,.18),transparent 30%,transparent 72%,rgba(0,0,0,.45)),
+      linear-gradient(180deg,#434353,#262633);
+    border-left:1px solid rgba(255,232,196,.2);
+    border-right:1px solid rgba(0,0,0,.65);
+  }
+  /* Cavity walls: the inside of the box, running from the
+     recessed shelves forward to the cabinet frame on all four
+     sides. Each wall is darker toward the frame (the lip
+     shadows it) and carries a soft shadow stripe at every shelf
+     level, so the shelves read as slabs inside a deep box, not
+     lines printed on a screen. Backface-hidden: a wall only
+     paints from inside the cavity, never as a ghost over the
+     drinks when seen from behind its plane. */
+  .fridge-cavity{position:absolute;display:block;pointer-events:none;backface-visibility:hidden}
+  .fridge-cavity-left{
+    left:11%;top:5.5%;bottom:12%;width:var(--recess);
+    transform-origin:left center;
+    transform:translateZ(calc(var(--fd) - var(--recess))) rotateY(-90deg);
+    background:
+      repeating-linear-gradient(0deg,transparent 0 15.5%,rgba(30,60,85,.4) 16.5%,transparent 18%),
+      linear-gradient(90deg,#b9d2e2 0%,#7fa3ba 55%,#466a84 100%);
+    box-shadow:inset 0 -40px 42px -18px rgba(25,50,72,.75),
+      inset 0 30px 34px -16px rgba(25,50,72,.6);
+  }
+  .fridge-cavity-right{
+    right:11%;top:5.5%;bottom:12%;width:var(--recess);
+    transform-origin:right center;
+    transform:translateZ(calc(var(--fd) - var(--recess))) rotateY(90deg);
+    background:
+      repeating-linear-gradient(0deg,transparent 0 15.5%,rgba(30,60,85,.4) 16.5%,transparent 18%),
+      linear-gradient(90deg,#3d5f78 0%,#7498b0 45%,#aecadb 100%);
+    box-shadow:inset 0 -40px 42px -18px rgba(25,50,72,.75),
+      inset 0 30px 34px -16px rgba(25,50,72,.6);
+  }
+  .fridge-cavity-top{
+    left:11%;right:11%;top:5.5%;height:var(--recess);
+    transform-origin:top center;
+    transform:translateZ(calc(var(--fd) - var(--recess))) rotateX(90deg);
+    background:
+      radial-gradient(ellipse 62% 90% at 50% 0%,rgba(255,255,255,.9),transparent 72%),
+      linear-gradient(180deg,#d7e7f0 0%,#93b4c8 58%,#557b95 100%);
+  }
+  .fridge-cavity-bottom{
+    /* The cavity floor: a sill you look down on, running from
+       the bottom shelf forward to the vent base. */
+    left:11%;right:11%;bottom:12%;height:var(--recess);
+    transform-origin:bottom center;
+    transform:translateZ(calc(var(--fd) - var(--recess))) rotateX(-90deg);
+    background:
+      linear-gradient(90deg,rgba(30,60,85,.55),transparent 18%,transparent 82%,rgba(30,60,85,.55)),
+      linear-gradient(0deg,#aecadb 0%,#7498b0 62%,#40637e 100%);
+  }
+  .fridge-interior{
+    /* Shelves sit inside the box, recessed behind the open
+       front (see --recess above), not flush with it like a
+       screen. */
+    /* The interior stops well above the cabinet base: up close
+       the floor plane paints over the fridge's foot, and the
+       lassi shelf's Add buttons must clear it, not hide behind
+       it. The thicker bottom rail reads as the fridge's vent
+       base, which the cabinet frame below draws. */
+    inset:5.5% 11% 12% 11%;
+    /* Shelves sit a shallow lip behind the frame (see --recess),
+       in the cabinet's own plane, so both drink columns and
+       their Add buttons stay fully inside the opening at any
+       angle you can reach. */
+    transform:translateZ(calc(var(--fd) - var(--recess)));
+    font-size:clamp(10px,1.6vmin,17px);
+    box-shadow:0 0 0 7px #20202c,
+      inset 0 0 0 2px rgba(255,255,255,.5),
+      inset 34px 0 38px -16px rgba(50,95,130,.7),
+      inset -34px 0 38px -16px rgba(50,95,130,.7),
+      inset 0 30px 34px -16px rgba(50,95,130,.6),
+      inset 0 -34px 40px -18px rgba(70,120,160,.5);
+  }
+  /* No door at all: an open-front cooler. What is left is the
+     cabinet frame itself — top rail, side rails and the deep
+     vent base under the lassi shelf — in the plane where the
+     front of the box is, with the shelves recessed behind the
+     opening and the cavity walls bridging the gap. The opening
+     matches the interior inset exactly, so the rails meet the
+     shelves and never cover an Add button. */
+  .fridge-cabinet{
+    inset:0;transform:translateZ(var(--fd));pointer-events:none;
+    background:
+      linear-gradient(180deg,#3a3a48,#282834 82%,#3d4c5c) 0 0/100% 5.5% no-repeat,
+      linear-gradient(180deg,#66788a 0 3px,#2c303c 5px,#1a1a24 55%,#101018) 0 100%/100% 12% no-repeat,
+      linear-gradient(90deg,#333340,#262633 82%,#3d4c5c) 0 0/11% 100% no-repeat,
+      linear-gradient(270deg,#282834,#1b1b26 82%,#35434f) 100% 0/11% 100% no-repeat;
+    border:1px solid rgba(255,232,196,.22);border-radius:9px;
+    box-shadow:inset 0 1px 0 rgba(255,232,196,.32),
+      0 34px 54px rgba(8,4,1,.62);
+  }
+  .fridge-cabinet::before{ /* frame lip: the opening's inner edge
+       has thickness, shadowing the cavity just inside it */
+    content:"";position:absolute;left:11%;right:11%;top:5.5%;bottom:12%;
+    border-radius:4px;pointer-events:none;
+    box-shadow:inset 16px 0 18px -8px rgba(8,20,32,.7),
+      inset -16px 0 18px -8px rgba(8,20,32,.7),
+      inset 0 16px 18px -8px rgba(8,20,32,.62),
+      inset 0 -14px 16px -8px rgba(8,20,32,.58);
+  }
+  .fridge-cabinet::after{ /* vent slats in the cabinet base,
+       each slot dark with a lit lip under it */
+    content:"";position:absolute;left:18%;right:16%;bottom:2.2%;height:5%;
+    background:repeating-linear-gradient(0deg,#05050a 0 4px,
+      rgba(190,220,240,.30) 4px 5px,transparent 5px 9px);
+  }
+  .fridge:focus-visible .fridge-cabinet{
+    box-shadow:0 24px 44px rgba(0,0,0,.55),0 0 0 3px rgba(120,200,255,.85);
+  }
+  /* Drink cards are mostly drink: the cans, bottles or lassi
+     photo fill the card edge to edge, and name, price and the
+     quantity stepper sit in one compact strip under them —
+     no wide white border, no empty white half-card. */
+  .drink-shelf{gap:.38em;padding:.3em .34em .44em}
+  
+  .drink-card{border-radius:.55em;background:#dceef7}
+  .drink-photo{position:absolute;inset:0;min-height:0}
+  .drink-photo img{object-position:center}
+
+  /* - qty + : minus takes one back off, plus adds one, the
+     middle reads Add at zero and the count once it is in.
+     Thirds of the card each, so a thumb can hit them close up. */
+  .drink-stepper{
+    display:flex;align-items:stretch;height:2.8em;border-radius:999px;overflow:hidden;
+    border:1.5px solid rgba(190,110,32,.85);background:rgba(255,244,230,.92);
+  }
+  .drink-step{
+    flex:.85 1 0;min-width:0;border:0;background:transparent;color:#8a4a08;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:1.35em;line-height:1;display:grid;place-items:center;
+    pointer-events:none;   /* live only stepped up to the fridge */
+  }
+  .stage.fridge-open .drink-step{pointer-events:auto}
+  .drink-step:active:not(:disabled){background:var(--orange);color:#1c1005}
+  .drink-step:disabled{opacity:.28;cursor:default}
+  .drink-qty{
+    flex:1.5 1 0;min-width:0;display:grid;place-items:center;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:.92em;letter-spacing:.03em;text-transform:uppercase;color:#8a4a08;
+    font-variant-numeric:tabular-nums;
+  }
+  .drink-stepper.has-qty .drink-qty{background:var(--orange);color:#1c1005}
+  .drink-card.lassi .drink-qty{font-size:.8em;letter-spacing:0}
+  /* At zero a drink is one Add button; added, it becomes the
+     - count + stepper above, and back to Add at zero */
+  .drink-add-main{
+    width:100%;height:2.8em;border-radius:999px;
+    border:1.5px solid rgba(190,110,32,.85);background:rgba(255,244,230,.92);
+    color:#8a4a08;font-family:"Barlow Condensed","Arial Narrow",sans-serif;
+    font-weight:700;font-size:1.02em;letter-spacing:.06em;text-transform:uppercase;
+    pointer-events:none;
+  }
+  .stage.fridge-open .drink-add-main{pointer-events:auto}
+  .drink-add-main:active{background:var(--orange);color:#1c1005}
+  .drink-add-main[hidden],.drink-stepper[hidden]{display:none}

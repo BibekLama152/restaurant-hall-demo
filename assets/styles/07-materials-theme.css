@@ -1,0 +1,625 @@
+/* ============================================================
+   07-materials-theme.css
+   In simple words: Materials, light, grain and surface finish. This paints over the room shapes.
+   Careful: Intentionally overrides earlier files; do not reorder.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ================================================================
+     SEMI-REALISTIC DIORAMA — materials, light, and air.
+     The hall keeps its exact layout and interactions; what changes
+     is the rendering. Thick dark cartoon outlines are gone: edges
+     are now hairlines, bevel highlights, and contact shadow (AO).
+     Surfaces carry texture — plaster, tile, fluted wood, brushed
+     steel, granite, moss, glass — lit by warm Edison globes and
+     daylight from the window, with a fine film grain over the
+     room so nothing reads as flat vector colour. Ambient motion
+     is transform/opacity only (GPU-composited) and stops under
+     prefers-reduced-motion.
+     ================================================================ */
+  :root{
+    --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    --plaster:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.06' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.42'/%3E%3C/svg%3E");
+  }
+
+  /* Film grain over the room, drifting a few pixels in steps —
+     composited transform only, never a repaint of the scene. */
+  .hall::after{
+    content:"";position:absolute;inset:-48px;z-index:7;pointer-events:none;
+    background-image:var(--grain);background-size:240px 240px;
+    opacity:.055;mix-blend-mode:overlay;
+  }
+  @keyframes grainShift{
+    0%{transform:translate(0,0)}25%{transform:translate(-18px,10px)}
+    50%{transform:translate(12px,-14px)}75%{transform:translate(-8px,-20px)}
+    100%{transform:translate(0,0)}
+  }
+  .hall-vignette{
+    background:
+      radial-gradient(ellipse 118% 96% at 50% 42%,transparent 52%,rgba(10,5,2,.34) 82%,rgba(5,2,1,.62) 100%),
+      linear-gradient(180deg,rgba(20,10,4,.18),transparent 18%,transparent 82%,rgba(8,4,2,.34));
+  }
+
+  /* ---- Back wall: burnt-orange plaster, not flat paint ---- */
+  .back-bg{
+    background:
+      radial-gradient(ellipse 58% 40% at 50% 14%,rgba(255,214,150,.34),transparent 64%),
+      radial-gradient(ellipse 40% 32% at 16% 60%,rgba(255,196,128,.12),transparent 70%),
+      radial-gradient(ellipse 44% 36% at 86% 54%,rgba(84,36,6,.22),transparent 72%),
+      linear-gradient(90deg,rgba(38,16,2,.42),transparent 15%,transparent 85%,rgba(38,16,2,.42)),
+      linear-gradient(180deg,rgba(60,28,4,.26),transparent 14%,transparent 76%,rgba(40,18,2,.42)),
+      linear-gradient(180deg,#bd7430,#a55e20 58%,#8a4c16);
+  }
+  .back-bg::after{ /* plaster tooth + corner AO */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:var(--plaster);background-size:420px 420px;
+    opacity:.22;mix-blend-mode:overlay;
+    box-shadow:inset 90px 0 90px -50px rgba(30,12,0,.55),inset -90px 0 90px -50px rgba(30,12,0,.55),
+      inset 0 60px 70px -40px rgba(30,12,0,.5),inset 0 -70px 80px -40px rgba(30,12,0,.55);
+  }
+
+  /* ---- Side walls: glazed cream tile, soft grout, daylight ---- */
+  .side-bg::before{
+    background:
+      linear-gradient(180deg,rgba(255,220,170,.20),transparent 45%,rgba(50,24,4,.28)),
+      linear-gradient(180deg,#b96f2a,#9a5518);
+    box-shadow:0 10px 22px rgba(40,18,2,.35),inset 0 -1px 0 rgba(255,224,178,.28);
+  }
+  /* Grout columns are measured from the back corner on both
+     walls (the left wall's local run points the other way, so
+     its pattern is phase-shifted by the wall depth), keeping
+     every second grout line over a floorboard end joint and a
+     skirting joint at the floor line. See 02-hall-room.css. */
+  .left-wall .side-bg,.right-wall .side-bg{
+    background:
+      linear-gradient(180deg,transparent 78%,rgba(46,28,10,.34)),
+      radial-gradient(ellipse 55% 36% at 30% 20%,rgba(255,226,182,.18),transparent 70%),
+      linear-gradient(90deg,rgba(30,18,6,.34),transparent 55%),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px,rgba(255,250,238,.35) 62px 63px),
+      repeating-linear-gradient(0deg,#e7dbc4 0 25px,#d8c8ab 25px 26px,#bfae90 26px 27px,#e2d3b8 27px 52px);
+    background-size:auto,auto,auto,63px 100%,auto;
+    background-position:0 0,0 0,0 0,calc(mod(var(--depth),63px)) 0,0 0;
+  }
+  .right-wall .side-bg{
+    background:
+      linear-gradient(180deg,transparent 78%,rgba(46,28,10,.34)),
+      radial-gradient(ellipse 55% 36% at 70% 20%,rgba(255,226,182,.15),transparent 70%),
+      linear-gradient(270deg,rgba(30,18,6,.34),transparent 55%),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px,rgba(255,250,238,.35) 62px 63px),
+      repeating-linear-gradient(0deg,#e7dbc4 0 25px,#d8c8ab 25px 26px,#bfae90 26px 27px,#e2d3b8 27px 52px);
+    background-size:auto,auto,auto,63px 100%,auto;
+    background-position:0 0,0 0,0 0,0 0,0 0;
+  }
+  .side-bg::after{ /* plaster tooth over the tile + floor-line AO */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:var(--plaster);background-size:420px 420px;
+    opacity:.10;mix-blend-mode:overlay;
+    box-shadow:inset 0 -64px 70px -42px rgba(34,20,6,.55),inset 0 46px 54px -34px rgba(34,20,6,.4);
+  }
+  /* The wall planes carry the same tile themselves, under the
+     side-bg layer: if that layer ever drops a tile at a grazing
+     angle, the wall still reads as tile, never as a dark void
+     strip at the edge of the frame. */
+  .left-wall,.right-wall{
+    background:
+      linear-gradient(180deg,#a55e20 0 11%,transparent 11%),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px),
+      repeating-linear-gradient(0deg,#e2d3b8 0 25px,#bfae90 25px 27px);
+    /* Same back-corner grout phase as the side-bg above it, so
+       even this underlayer lines up with the floor joints. */
+    background-size:auto,63px 100%,auto;
+    background-position:0 0,calc(mod(var(--depth),63px)) 0,0 0;
+  }
+  .right-wall{background-position:0 0,0 0,0 0}
+  .left-wall::before,.right-wall::before{
+    background:
+      linear-gradient(180deg,#a55e20 0 11%,transparent 11%),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px),
+      repeating-linear-gradient(0deg,#e2d3b8 0 25px,#bfae90 25px 27px);
+  }
+  .left-wall::before{background-image:
+      linear-gradient(90deg,rgba(8,4,1,.62),rgba(8,4,1,.14)),
+      linear-gradient(180deg,#95531a 0 11%,transparent 11%),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px),
+      repeating-linear-gradient(0deg,#e2d3b8 0 25px,#bfae90 25px 27px)}
+  .right-wall::before{background-image:
+      linear-gradient(270deg,rgba(8,4,1,.62),rgba(8,4,1,.14)),
+      linear-gradient(180deg,#95531a 0 11%,transparent 11%),
+      repeating-linear-gradient(90deg,transparent 0 61px,rgba(122,104,80,.34) 61px 62px),
+      repeating-linear-gradient(0deg,#e2d3b8 0 25px,#bfae90 25px 27px)}
+
+  /* ---- Floor: worn wood planks with a warm sheen ----
+     Same board geometry as 02-hall-room.css: planks laid out
+     from the room's centre seam, end joints every 126px from
+     the back wall meeting the tile grout and skirting joints
+     at both side walls. The joint layer sits above the plank
+     colour — below it, the opaque planks hid every joint. */
+  .floor{
+    background:
+      linear-gradient(180deg,rgba(0,0,0,.62),transparent 24%,rgba(255,196,128,.13) 58%,rgba(0,0,0,.5)),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.45) 0 2px,rgba(255,220,170,.07) 2px 3px,transparent 3px 126px),
+      repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 1px,transparent 1px 7px,rgba(255,214,160,.05) 7px 8px,transparent 8px 15px),
+      repeating-linear-gradient(90deg,#3f2a15 0 2px,#634628 2px 56px,#46301a 56px 58px,#71522f 58px 112px);
+    background-size:100% 100%,100% 126px,15px 100%,112px 100%;
+    background-position:0 0,0 0,center top,center top;
+  }
+  /* ---- Ceiling: warm plaster, recessed cans with real halos ---- */
+  .ceiling{
+    background:
+      radial-gradient(circle 26px at 26% 30%,rgba(255,232,190,.95) 0 18%,rgba(255,208,138,.34) 46%,transparent 72%),
+      radial-gradient(circle 26px at 74% 30%,rgba(255,232,190,.95) 0 18%,rgba(255,208,138,.34) 46%,transparent 72%),
+      radial-gradient(circle 26px at 26% 72%,rgba(255,232,190,.9) 0 18%,rgba(255,208,138,.3) 46%,transparent 72%),
+      radial-gradient(circle 26px at 74% 72%,rgba(255,232,190,.9) 0 18%,rgba(255,208,138,.3) 46%,transparent 72%),
+      linear-gradient(90deg,transparent 43.5%,rgba(61,44,28,.55) 43.5%,rgba(90,70,48,.55) 50%,rgba(46,33,20,.55) 56.5%,transparent 56.5%),
+      linear-gradient(0deg,#4a3420,#2a1c10 72%);
+  }
+
+  /* ---- Window: daylight, soft street shapes, bevelled frame ---- */
+  .window{
+    background:
+      linear-gradient(180deg,#d7e6ea 0%,#efe0bd 58%,#c9b58c 100%);
+    border:8px solid #39412e;border-radius:3px;
+    box-shadow:inset 0 0 0 1px rgba(255,246,224,.35),inset 0 0 42px rgba(90,80,50,.35),
+      inset 14px 0 26px -14px rgba(40,34,18,.55),inset -14px 0 26px -14px rgba(40,34,18,.55),
+      0 22px 38px rgba(20,10,2,.45);
+  }
+  .window::before{
+    background:
+      linear-gradient(112deg,transparent 34%,rgba(255,255,255,.34) 46%,rgba(255,255,255,.07) 58%,transparent 68%),
+      linear-gradient(0deg,rgba(84,74,62,.72) 0 15%,rgba(84,74,62,.25) 15% 19%,transparent 19%),
+      linear-gradient(90deg,transparent 0 46.5%,rgba(52,60,44,.85) 46.5% 49.5%,rgba(255,246,224,.28) 49.5% 50%,transparent 50%),
+      radial-gradient(ellipse 58% 25% at 24% 34%,rgba(146,92,62,.55),transparent 72%),
+      radial-gradient(ellipse 52% 21% at 78% 26%,rgba(116,108,98,.5),transparent 72%),
+      radial-gradient(ellipse 70% 30% at 50% 88%,rgba(255,214,150,.4),transparent 75%);
+  }
+  .window::after{
+    color:#6e4218;background:linear-gradient(180deg,#f7ecd4,#e8d7b4);
+    border:1px solid rgba(110,74,34,.35);border-radius:2px;transform:rotate(-1.2deg);
+    box-shadow:0 4px 10px rgba(40,24,6,.35),inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  /* Daylight wash spilling from the window across the left wall */
+  .left-wall .side-bg::after{
+    background-image:var(--plaster),linear-gradient(104deg,rgba(255,238,204,.30),rgba(255,226,178,.10) 42%,transparent 68%);
+    background-size:420px 420px,100% 100%;
+    animation:windowLight 9s ease-in-out infinite;will-change:opacity;
+  }
+  @keyframes windowLight{0%,100%{opacity:.92}50%{opacity:1}}
+
+  /* ---- Wicker pendants: woven shade, warm core, soft halo ---- */
+  .wicker{
+    background:
+      repeating-linear-gradient(90deg,rgba(96,58,20,.4) 0 2px,transparent 2px 8px),
+      repeating-linear-gradient(0deg,rgba(96,58,20,.48) 0 2px,transparent 2px 7px),
+      radial-gradient(ellipse at 50% 42%,#ffe9bd 0%,#e0aa5e 52%,#b57e36 82%,#8a5c22 100%);
+    box-shadow:0 18px 30px rgba(24,12,2,.45),inset 0 -14px 20px rgba(90,50,10,.5),
+      inset 0 8px 14px rgba(255,240,204,.55);
+  }
+  .wicker::after{ /* halo, breathing almost imperceptibly */
+    content:"";position:absolute;inset:-46%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(255,196,110,.4),rgba(255,180,90,.13) 48%,transparent 70%);
+    animation:edisonGlow 5.6s ease-in-out infinite;will-change:opacity;
+  }
+  .wicker.w2::after{animation-delay:-2.4s}
+  @keyframes edisonGlow{0%,100%{opacity:.82}38%{opacity:1}52%{opacity:.9}71%{opacity:.97}}
+  .wicker::before{background:linear-gradient(90deg,#120b05,#3a2a16,#120b05);width:3px}
+
+  /* ---- Fridge: matte cabinet, hairline edges, real glass ---- */
+  
+  .fridge-side{
+    background:
+      linear-gradient(180deg,rgba(255,220,170,.13),transparent 22%,transparent 76%,rgba(0,0,0,.55)),
+      linear-gradient(90deg,#2a2a38,#1b1b27 70%,#12121b);
+    border-top:1px solid rgba(255,232,196,.12);border-bottom:1px solid rgba(0,0,0,.6);
+  }
+  .fridge-side-near{border-left:1px solid rgba(255,232,196,.12)}
+  .fridge-side-far{border-right:1px solid rgba(0,0,0,.6);background:linear-gradient(270deg,#1e1e2b,#11111a)}
+  .fridge-top{
+    background:linear-gradient(180deg,#3a3a4a,#22222e);
+    border-left:1px solid rgba(255,232,196,.12);border-right:1px solid rgba(0,0,0,.6);
+  }
+
+  .fridge-interior{
+    background:
+      linear-gradient(90deg,rgba(70,110,140,.38),transparent 13%,transparent 87%,rgba(70,110,140,.38)),
+      linear-gradient(180deg,#f2fafd,#d9edf6 46%,#b4d4e6);
+    border:1px solid rgba(220,242,252,.6);border-radius:8px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),inset 0 -30px 38px rgba(70,120,160,.4),
+      inset 26px 0 30px -14px rgba(50,95,130,.65),inset -26px 0 30px -14px rgba(50,95,130,.65),
+      inset 0 22px 26px -14px rgba(50,95,130,.5);
+  }
+  .fridge-light{border-bottom:1px solid rgba(120,170,200,.5)}
+  .drink-card{
+    background:linear-gradient(180deg,#ffffff,#f2f8fb);
+    border:1px solid rgba(120,170,200,.45);border-radius:.8em;
+    box-shadow:0 .55em 1.1em rgba(64,112,150,.30),inset 0 1px 0 #fff;
+  }
+  .drink-photo img{filter:saturate(1.06) contrast(1.03)}
+  
+  .drink-shelf{border-bottom:.34em solid rgba(244,250,252,.92)}
+
+  /* ---- Hood & steel: brushed metal, edge light, soft sheen ---- */
+  .hood{
+    background:
+      repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px),
+      linear-gradient(102deg,#7e838a 0%,#c2c6cb 34%,#969ca3 58%,#6d7279 100%);
+    filter:drop-shadow(0 16px 20px rgba(20,10,2,.42));
+  }
+  .hood::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,240,214,.30),transparent 26%,transparent 72%,rgba(16,18,22,.42));
+  }
+  .hood::after{
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.4)),
+      repeating-linear-gradient(90deg,rgba(34,37,42,.62) 0 9px,rgba(138,144,151,.62) 9px 19px);
+    box-shadow:inset 0 8px 14px -8px rgba(0,0,0,.65);
+  }
+  .steel{
+    background:
+      repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px),
+      linear-gradient(100deg,#8b9299,#c9ced3 36%,#7f868e 62%,#aeb4ba);
+    box-shadow:inset 0 1px 0 rgba(255,246,226,.5),inset 0 -26px 34px -22px rgba(20,22,26,.55),
+      inset 30px 0 40px -30px rgba(20,22,26,.5),inset -30px 0 40px -30px rgba(20,22,26,.5);
+  }
+  .steel::after{
+    background:
+      radial-gradient(ellipse 34% 70% at 74% 28%,rgba(150,96,235,.20),transparent 70%),
+      linear-gradient(116deg,transparent 40%,rgba(255,244,220,.16) 52%,transparent 64%);
+  }
+
+  /* ---- Globe pendants: glass spheres on a brass bar ---- */
+  .globes::before{
+    background:linear-gradient(180deg,#d9b36a,#8a6a2c 70%,#5f4718);height:5px;
+    box-shadow:0 3px 7px rgba(24,12,2,.5);
+  }
+  .globes::after{border-left:2px solid #6e5424;border-right:2px solid #6e5424}
+  .globes i{
+    background:
+      radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 9%,transparent 22%),
+      radial-gradient(circle at 42% 38%,#fff6dc 0%,#ffe0a8 52%,#e8b96e 84%,#c99644 100%);
+    box-shadow:0 10px 20px rgba(30,16,2,.42),inset 0 -8px 14px rgba(160,104,32,.45);
+  }
+  .globes i::after{ /* halo per globe, gently uneven like real filaments */
+    content:"";position:absolute;inset:-85%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(255,204,124,.42),rgba(255,186,96,.14) 50%,transparent 72%);
+    animation:edisonGlow 6.4s ease-in-out infinite;will-change:opacity;
+  }
+  .globes i:nth-child(2)::after{animation-delay:-1.7s}
+  .globes i:nth-child(3)::after{animation-delay:-3.9s}
+  .globes i:nth-child(4)::after{animation-delay:-.8s}
+  .globes i:nth-child(5)::after{animation-delay:-4.6s}
+  .globes i:nth-child(6)::after{animation-delay:-2.8s}
+  .globes i:nth-child(7)::after{animation-delay:-5.5s}
+
+  /* ---- Counter: fluted pale wood under dark granite ---- */
+  .counter-front,.counter-return-front{
+    background:
+      linear-gradient(180deg,rgba(26,14,4,.88) 0 10px,rgba(140,240,180,.34) 10px 13px,transparent 30px),
+      linear-gradient(104deg,transparent 18%,rgba(255,226,178,.20) 42%,rgba(255,214,150,.07) 58%,transparent 74%),
+      linear-gradient(90deg,rgba(52,30,10,.30),transparent 22%,rgba(255,232,196,.13) 50%,transparent 78%,rgba(52,30,10,.32)),
+      linear-gradient(180deg,transparent 80%,rgba(30,16,4,.46)),
+      repeating-linear-gradient(90deg,#e6c491 0 3px,#cfa96f 3px 6px,#a87c4c 6px 7px,#7d5a30 7px 8px,#d9b57e 8px 11px);
+    border:1px solid rgba(70,44,16,.4);border-radius:2px;
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.5);
+  }
+  .counter-return-side,.counter-left-side{
+    background:
+      linear-gradient(180deg,rgba(26,14,4,.88) 0 10px,rgba(140,240,180,.24) 10px 13px,transparent 30px),
+      linear-gradient(90deg,rgba(40,22,6,.42),rgba(40,22,6,.14)),
+      linear-gradient(180deg,transparent 80%,rgba(30,16,4,.48)),
+      repeating-linear-gradient(90deg,#d9b57e 0 3px,#c19a5e 3px 6px,#96703f 6px 7px,#6e4f28 7px 8px,#cba96f 8px 11px);
+    border:1px solid rgba(70,44,16,.4);border-radius:2px;
+  }
+  .counter-top,.counter-return-top{
+    background:
+      radial-gradient(circle 1.6px at 22% 34%,rgba(230,222,204,.5) 98%,transparent),
+      radial-gradient(circle 1.3px at 64% 62%,rgba(210,198,176,.45) 98%,transparent),
+      radial-gradient(circle 1.8px at 84% 26%,rgba(190,176,152,.4) 98%,transparent),
+      radial-gradient(circle 1.2px at 42% 80%,rgba(230,222,204,.4) 98%,transparent),
+      linear-gradient(96deg,transparent 28%,rgba(255,226,178,.20) 46%,transparent 62%),
+      linear-gradient(180deg,#55483a,#2c241b 52%,#17120d);
+    background-size:90px 70px,120px 90px,80px 64px,105px 82px,100% 100%,100% 100%;
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.28);
+  }
+  .counter-top::after,.counter-return-top::after{
+    background:#7fe8b2;box-shadow:0 0 12px 2px rgba(110,235,170,.55);height:4px;opacity:.85;
+  }
+  .counter-return-top::before{background:#7fe8b2;box-shadow:0 0 12px 2px rgba(110,235,170,.45);width:4px;opacity:.85}
+  /* Bamboo steamer: woven bands, soft rim light */
+  .counter-steamer{
+    background:
+      repeating-linear-gradient(90deg,rgba(110,74,34,.28) 0 2px,transparent 2px 11px),
+      radial-gradient(ellipse 90% 34% at 50% 8%,#f0d5a2 0 56%,#c49a5e 72%,transparent 73%),
+      repeating-linear-gradient(0deg,#d3a86a 0 8px,#a87c4c 8px 10px,#8a6536 10px 11px);
+    border:1px solid rgba(90,58,22,.55);
+    box-shadow:0 16px 24px rgba(16,8,1,.5),inset 0 6px 10px rgba(255,242,212,.5),
+      inset 0 -10px 14px rgba(90,58,22,.45);
+  }
+  /* Plant pot: speckled stone ceramic with a pebble top,
+     like the reference photo */
+  .counter-pot{
+    background:
+      radial-gradient(circle 2px at 22% 34%,rgba(150,128,98,.55) 98%,transparent),
+      radial-gradient(circle 1.6px at 68% 52%,rgba(150,128,98,.5) 98%,transparent),
+      radial-gradient(circle 2px at 44% 74%,rgba(140,118,90,.45) 98%,transparent),
+      radial-gradient(circle 1.5px at 84% 28%,rgba(150,128,98,.45) 98%,transparent),
+      radial-gradient(circle 1.6px at 12% 66%,rgba(140,118,90,.4) 98%,transparent),
+      linear-gradient(90deg,#cbbc9f,#efe6d2 30%,#f7f0df 52%,#e2d5ba 78%,#bfae8e),
+      linear-gradient(180deg,transparent 82%,rgba(150,126,92,.55) 82% 88%,transparent 88%);
+    background-size:46px 38px,38px 44px,52px 40px,42px 36px,36px 42px,100% 100%,100% 100%;
+    border:1px solid rgba(120,100,70,.5);border-radius:7px 7px 12px 12px/9px 9px 16px 16px;
+    box-shadow:0 18px 28px rgba(10,6,1,.55),inset 0 1px 0 rgba(255,252,240,.8),
+      inset 0 -14px 20px rgba(120,98,66,.45);
+  }
+  .counter-pot::before{ /* pebbles the grass grows out of */
+    left:-3%;right:-3%;top:-11%;height:20%;border-radius:50%;
+    background:
+      radial-gradient(circle 4px at 18% 55%,#c9b48c 98%,transparent),
+      radial-gradient(circle 3.4px at 38% 38%,#a98f66 98%,transparent),
+      radial-gradient(circle 4px at 58% 58%,#d8c49c 98%,transparent),
+      radial-gradient(circle 3.2px at 78% 40%,#b39a72 98%,transparent),
+      radial-gradient(circle 3px at 90% 62%,#cbb68e 98%,transparent),
+      linear-gradient(180deg,#8a7350,#6e5a3e);
+    box-shadow:inset 0 2px 3px rgba(255,246,220,.5),0 3px 6px rgba(60,44,20,.45);
+  }
+  .counter-pot::after{ /* unglazed foot band */
+    content:"";position:absolute;left:4%;right:4%;bottom:0;height:13%;
+    background:linear-gradient(90deg,#b39a72,#d8c4a0 45%,#a98f66);
+    border-radius:0 0 10px 10px;
+  }
+  .counter-plant{filter:drop-shadow(0 10px 12px rgba(10,18,6,.45))}
+  /* POS terminal + straw holder */
+  .pos{
+    background:linear-gradient(180deg,#2e3238,#1b1e23);
+    border:1px solid rgba(255,232,196,.16);border-radius:6px;
+    box-shadow:inset 0 1px 0 rgba(255,232,196,.25),0 14px 24px rgba(10,5,1,.55);
+  }
+  .pos::before{
+    background:linear-gradient(116deg,#454e59 0 38%,#191d22 55%,#232930 100%);
+    box-shadow:inset 0 0 18px rgba(90,160,220,.22);
+  }
+  .straws{
+    background:linear-gradient(90deg,#7d5f38,#a37f4c 45%,#6e5433);
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.45),0 10px 16px rgba(14,7,1,.5);
+  }
+  .steam i{filter:blur(4px)}
+
+  /* ---- Counter menu boards: one whole board, edge to edge.
+     The dark board itself is the whole piece — no frame
+     background, inner border, padding mat, inset or drop
+     shadow drawing a frame around it. ---- */
+  .stand{
+    background:linear-gradient(180deg,#1d2026,#12151a 70%,#0e1116);
+    border:0;outline:0;border-radius:0;
+    box-shadow:none;
+    padding:0;
+  }
+  .stand h3{color:#f7ecd4;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .stand i{background:linear-gradient(90deg,rgba(244,232,212,.62),rgba(244,232,212,.34));height:3px}
+
+  /* ---- TV: thin bezel, glass sheen over a real screen ---- */
+  .tv{
+    background:linear-gradient(118deg,#262a30 0 36%,#0d0f12 52%,#1c2026 72%,#0d0f12 100%);
+    border:2px solid #0a0c0e;border-radius:6px;
+    box-shadow:inset 0 1px 0 rgba(255,232,196,.30),inset 0 0 0 1px rgba(160,200,230,.10),
+      0 26px 44px rgba(8,4,1,.68);
+  }
+  .tv::after{ /* glass reflection, kept faint so the order stays readable */
+    content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(114deg,rgba(255,244,220,.10) 0%,transparent 34%,transparent 72%,rgba(150,200,240,.05) 100%);
+  }
+  .tv::before{background:#14161a;box-shadow:0 -16px 0 -4px #14161a,0 4px 8px rgba(0,0,0,.5)}
+  .tv:hover,.tv:focus-visible{box-shadow:inset 0 1px 0 rgba(255,232,196,.3),0 26px 44px rgba(8,4,1,.68),0 0 0 1px rgba(140,205,255,.75)}
+
+  /* ---- Grass wall: dense blades over moss clumps, neon breathing ----
+     The mural read as blurred green, so the top layers are
+     thousands of short blade strokes: thin near-vertical stripes
+     in four greens at slightly different leans, each tiled on a
+     different-sized tile so the strokes break into short blades
+     instead of running the whole wall, plus two fine moss-dot
+     grains. The soft clumps stay underneath for depth. */
+  .grass{
+    border:9px solid #7d5a30;border-bottom-width:3px;border-radius:2px;
+    background:
+      repeating-linear-gradient(79deg,transparent 0 5px,rgba(140,198,118,.6) 5px 6px,transparent 6px 12px),
+      repeating-linear-gradient(97deg,transparent 0 4px,rgba(96,164,92,.65) 4px 5px,transparent 5px 10px),
+      repeating-linear-gradient(87deg,transparent 0 3px,rgba(24,58,30,.75) 3px 4px,transparent 4px 8px),
+      repeating-linear-gradient(103deg,transparent 0 7px,rgba(176,220,140,.45) 7px 8px,transparent 8px 16px),
+      radial-gradient(circle 1.6px at 30% 40%,rgba(158,210,132,.85) 98%,transparent),
+      radial-gradient(circle 1.4px at 68% 62%,rgba(16,44,22,.9) 98%,transparent),
+      radial-gradient(circle 22px at 16% 24%,rgba(74,130,78,.5) 0%,rgba(74,130,78,.24) 55%,transparent 80%),
+      radial-gradient(circle 30px at 66% 56%,rgba(56,110,64,.5) 0%,rgba(56,110,64,.24) 55%,transparent 80%),
+      radial-gradient(circle 18px at 84% 18%,rgba(82,140,86,.5) 0%,rgba(82,140,86,.24) 55%,transparent 80%),
+      radial-gradient(circle 27px at 32% 78%,rgba(48,98,56,.5) 0%,rgba(48,98,56,.24) 55%,transparent 80%),
+      radial-gradient(circle 15px at 48% 38%,rgba(66,122,72,.5) 0%,rgba(66,122,72,.24) 55%,transparent 80%),
+      radial-gradient(circle 24px at 90% 72%,rgba(42,88,50,.5) 0%,rgba(42,88,50,.24) 55%,transparent 80%),
+      linear-gradient(180deg,#2c5f36,#21492a 62%,#18331e);
+    background-size:54px 96px,38px 78px,27px 59px,73px 121px,13px 17px,11px 15px,
+      150px 150px,210px 210px,130px 130px,190px 190px,110px 110px,170px 170px,100% 100%;
+    background-position:0 0,17px 29px,9px 41px,31px 13px,0 0,6px 8px,
+      0 0,0 0,0 0,0 0,0 0,0 0,0 0;
+    box-shadow:inset 0 0 0 1px rgba(255,232,196,.22),inset 0 0 74px rgba(6,18,8,.66),
+      inset 26px 0 40px -26px rgba(6,18,8,.7),inset -26px 0 40px -26px rgba(6,18,8,.7),
+      0 26px 46px rgba(10,8,2,.5);
+  }
+  .grass::before{ /* moss depth: light from above, shadow pooling below */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,238,196,.16),transparent 30%,transparent 68%,rgba(4,16,6,.42));
+  }
+  /* White tile liner: glazed subway tile under a wood trim,
+     catching the room's warm light, shadow pooling at the floor */
+  .grass-liner{
+    background:
+      linear-gradient(180deg,rgba(255,226,178,.35),transparent 20px),
+      linear-gradient(180deg,#d29a52 0 11px,#b57e36 11px 15px,rgba(70,44,16,.6) 15px 17px,transparent 17px),
+      repeating-linear-gradient(90deg,transparent 0 60px,rgba(126,138,130,.4) 60px 62px,rgba(255,255,252,.5) 62px 63px),
+      repeating-linear-gradient(0deg,#f2f4ef 0 24px,#d3dbd4 24px 26px,#aeb9b0 26px 27px,#e9ede6 27px 51px);
+    /* Liner grout on the same back-corner 63px grid as the
+       wall tile, floorboard joints and skirting joints; the
+       liner starts 24% of the depth from the corner (centred
+       with the grass piece above it), so its pattern shifts
+       back by that much. */
+    background-size:auto,auto,63px 100%,auto;
+    background-position:0 0,0 0,calc(mod(calc(var(--depth) * .24),63px) * -1) 0,0 0;
+    box-shadow:inset 0 22px 26px -20px rgba(24,36,28,.55),inset 0 -36px 40px -28px rgba(24,32,26,.6),
+      inset 30px 0 40px -30px rgba(24,32,26,.45);
+  }
+  .neon{
+    color:#f6e2ff;
+    text-shadow:0 0 5px rgba(232,170,255,.95),0 0 16px rgba(190,96,255,.85),
+      0 0 38px rgba(150,58,235,.7),0 0 74px rgba(130,44,220,.5);
+    animation:neonBreath 7s ease-in-out infinite;will-change:opacity;
+  }
+  @keyframes neonBreath{0%,100%{opacity:.94}50%{opacity:1}}
+
+  /* ---- Showcase table: grained wood top, pooled light, contact shadow ---- */
+  .fg-table::before{ /* soft shadow the table casts on the floor */
+    content:"";position:absolute;left:6%;right:6%;bottom:-4%;height:26%;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 50%,rgba(6,3,1,.62),transparent 68%);
+    filter:blur(6px);pointer-events:none;
+  }
+  .table .top{
+    background:
+      radial-gradient(ellipse 58% 52% at 42% 34%,rgba(255,230,182,.46),transparent 70%),
+      radial-gradient(ellipse 44% 38% at 52% 48%,rgba(255,198,122,.26),transparent 72%),
+      repeating-radial-gradient(ellipse 120% 90% at 50% 50%,rgba(70,40,14,.09) 0 2px,transparent 2px 13px,rgba(255,224,172,.05) 13px 15px,transparent 15px 26px),
+      linear-gradient(180deg,#b07c40,#835626 72%,#6e471e);
+    border:1px solid rgba(46,24,6,.65);
+    box-shadow:0 14px 0 -3px #4c2f12,0 20px 0 -6px #38220c,0 42px 52px rgba(6,3,1,.62),
+      inset 0 2px 3px rgba(255,240,210,.55),inset 0 -14px 22px -12px rgba(46,24,6,.65);
+  }
+  .table .top::before{ /* sheen sweeping the varnish */
+    content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:linear-gradient(112deg,transparent 30%,rgba(255,244,220,.16) 46%,transparent 62%);
+  }
+  .table .top::after{border:1px solid rgba(255,236,200,.34)}
+  .stage.menu-on-table .table .top{
+    box-shadow:0 14px 0 -3px #4c2f12,0 20px 0 -6px #38220c,0 42px 52px rgba(6,3,1,.62),
+      inset 0 2px 3px rgba(255,240,210,.55),0 0 0 1px rgba(255,196,120,.8),0 0 54px 10px rgba(232,150,60,.42);
+  }
+  .table .leg{background:linear-gradient(90deg,#241407,#503416 42%,#6b4722 55%,#241407)}
+  .table .base{
+    background:radial-gradient(ellipse at 50% 36%,#6b4722,#38220c 76%);
+    border:1px solid rgba(30,16,4,.7);
+    box-shadow:0 14px 22px rgba(6,3,1,.55),inset 0 2px 3px rgba(255,240,210,.4);
+  }
+
+  /* ---- Chrome: frosted glass pills over the room ---- */
+  .chip-btn,.arrow{
+    background:rgba(16,10,5,.62);border:1px solid rgba(255,232,196,.34);
+    -webkit-backdrop-filter:blur(10px) saturate(1.25);backdrop-filter:blur(10px) saturate(1.25);
+    box-shadow:0 10px 24px rgba(6,3,1,.45),inset 0 1px 0 rgba(255,244,220,.22);
+  }
+  .tag{
+    background:rgba(14,9,4,.84);border:1px solid rgba(255,232,196,.30);
+    box-shadow:0 8px 20px rgba(6,3,1,.45),inset 0 1px 0 rgba(255,244,220,.18);
+    transition:opacity .3s ease;
+  }
+  /* The menu label rides in the menu stands' own plane, so
+     panning or the cover curtain can never detach it from
+     them. Close up, it steps aside instead of overlapping. */
+  .menu-tag{transform:translateX(-50%) translateZ(1px)}
+  .stage.fridge-open .menu-tag,
+  .stage.tv-close .menu-tag{opacity:0}
+  /* Wall dressing sits in front of its wall tile, in the same
+     plane every frame: coplanar (or near-coplanar) layers
+     sorted by centroid depth painted tile stripes over the
+     grass mural mid-pan, so the mural and liner keep their
+     48px stand-off. The right skirting stands 50px proud to
+     match (see 02-hall-room.css), capping the liner's foot
+     so mural, liner, skirting and floorboards still meet on
+     one line at the floor. */
+  .grass,.grass-liner{transform:translateZ(48px)}
+  .window{transform:translateZ(16px)}
+  .toast{
+    background:rgba(22,14,7,.88);border:1px solid rgba(255,196,120,.5);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 16px 36px rgba(6,3,1,.55),inset 0 1px 0 rgba(255,244,220,.2);
+  }
+
+  /* ---- Menu panel: warm dark room light, photographic cards ---- */
+  .panel{
+    background:
+      radial-gradient(ellipse 90% 42% at 50% -6%,rgba(255,196,120,.16),transparent 66%),
+      linear-gradient(180deg,#261b10,#171009 46%,#120c07);
+  }
+  .panel::before{ /* grain, same film as the hall */
+    content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+    background-image:var(--grain);background-size:240px 240px;
+    opacity:.05;mix-blend-mode:overlay;
+  }
+  .panel-head h2{letter-spacing:.015em;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+  .close-btn{
+    background:rgba(255,240,214,.08);border:1px solid rgba(255,232,196,.34);
+    box-shadow:inset 0 1px 0 rgba(255,244,220,.22),0 8px 18px rgba(0,0,0,.4);
+  }
+  .item{
+    background:linear-gradient(180deg,rgba(255,240,214,.085),rgba(255,240,214,.038));
+    border:1px solid rgba(255,232,196,.15);border-radius:16px;
+    box-shadow:0 16px 32px rgba(4,2,0,.42),inset 0 1px 0 rgba(255,244,220,.12);
+  }
+  .item .photo{box-shadow:inset 0 -18px 24px -18px rgba(10,5,1,.65)}
+  .item .photo img{filter:saturate(1.07) contrast(1.04)}
+  .item.choice-card.on{
+    border-color:rgba(255,196,120,.85);
+    box-shadow:inset 0 0 0 1px rgba(255,196,120,.85),0 16px 32px rgba(4,2,0,.42),0 0 26px rgba(232,150,60,.28);
+  }
+  .style-chip{
+    background:rgba(10,6,3,.55);border:1px solid rgba(255,232,196,.26);
+    box-shadow:0 10px 22px rgba(4,2,0,.38),inset 0 1px 0 rgba(255,244,220,.12);
+  }
+  .style-chip img{filter:saturate(1.07) contrast(1.04)}
+  .qty-stepper,.choice-state{border-width:1px;box-shadow:inset 0 1px 0 rgba(255,244,220,.18)}
+  .btn{
+    background:rgba(255,240,214,.06);border:1px solid rgba(255,232,196,.34);
+    box-shadow:inset 0 1px 0 rgba(255,244,220,.2),0 12px 26px rgba(4,2,0,.42);
+  }
+  .btn.solid{
+    background:linear-gradient(180deg,#d84a42,#b9332c);border-color:rgba(255,210,200,.4);
+    box-shadow:inset 0 1px 0 rgba(255,230,220,.45),0 14px 30px rgba(120,24,16,.45);
+  }
+  /* The flying board matches the one on the counter */
+  .fly-menu{
+    background:
+      linear-gradient(114deg,transparent 34%,rgba(255,244,220,.09) 48%,transparent 62%),
+      linear-gradient(180deg,#22262c,#14171c 70%,#101318);
+    border:1px solid rgba(255,224,178,.32);outline:0;border-radius:14px;
+    box-shadow:inset 0 0 0 9px #6e4a26,inset 0 0 0 10px rgba(255,224,178,.22),
+      inset 0 0 60px rgba(0,0,0,.55),0 54px 110px rgba(4,2,0,.8);
+  }
+  .fly-menu .fly-lines i{background:linear-gradient(90deg,rgba(244,232,212,.55),rgba(244,232,212,.3));height:6px}
+
+  /* ---- Cover: candlelit depth behind the emblem ---- */
+  .half{background:#070403}
+  .cover-inner{
+    background:
+      radial-gradient(ellipse 62% 40% at 50% 30%,rgba(255,186,102,.20),transparent 66%),
+      radial-gradient(ellipse 110% 78% at 50% 46%,transparent 52%,rgba(0,0,0,.66) 100%),
+      linear-gradient(180deg,#140c06,#070403 72%);
+  }
+  .cover-inner::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:var(--grain);background-size:240px 240px;
+    opacity:.06;mix-blend-mode:overlay;
+  }
+  .cover-emblem{
+    height:min(32dvh,320px);width:auto;display:block;
+    -webkit-mask-image:radial-gradient(ellipse 58% 62% at 50% 47%,#000 46%,transparent 88%);
+    mask-image:radial-gradient(ellipse 58% 62% at 50% 47%,#000 46%,transparent 88%);
+  }
+  .cover-name{
+    margin-top:-6px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:clamp(24px,7.4vw,56px) /* longer generic name must fit phone width, fallback font too */;line-height:1.02;white-space:nowrap;letter-spacing:.015em;color:var(--cream);
+    text-shadow:0 3px 18px rgba(0,0,0,.65);
+  }
+  .cover-name .accent-word{color:var(--red)}
+  .cover-tibetan{
+    margin-top:3px;font-family:"Noto Sans Tibetan",sans-serif;font-weight:600;
+    font-size:19px;color:var(--cream-dim);
+  }
+  .hint{
+    background:rgba(255,240,214,.07);border:1px solid rgba(255,232,196,.36);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:0 16px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,244,220,.24);
+  }

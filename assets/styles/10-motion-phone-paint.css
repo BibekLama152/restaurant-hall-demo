@@ -1,0 +1,516 @@
+/* ============================================================
+   10-motion-phone-paint.css
+   In simple words: Motion rules, the flat 2D phone room, paint budget and reduced-motion rules.
+   Careful: Loads late so it wins; keep it after the fridge files.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+  /* Ambient motion is decorative: still air for reduced motion */
+  @media (prefers-reduced-motion:reduce){
+    .hall::after,.wicker::after,.globes i::after,.neon,.left-wall .side-bg::after{animation:none}
+    .lid{display:none}
+    .stage.peek .half.left,.stage.peek .half.right{transform:translateX(0)}
+    .focus,.hint,.steam i,.stand .pulse,.tv.bump,.stage.open .hall-bar,.stage.open .look-bar{animation:none}
+    .half,.half::before,.half::after,.panel,.scrim,.fg-table,.table-room.table-gone .fg-table,.toast,.stand,.fridge,.fridge-face,.fridge-interior::after,.table .top,.tv,.counter-steamer,.hall-dim,.dots i,.look-bar,.stage.tv-close .look-bar,.stage.fridge-open .look-bar,.hint{transition-duration:.01s;transition-delay:0s}
+    .stage.open .step-back,.stage.open .fridge-back{animation:none}
+  }
+
+  /* ==============================================================
+     LAPTOP PAINT BUDGET — CONSTANT, at rest and in motion.
+     The semi-realistic finish (blend grain, backdrop blur,
+     drop-shadow filters, breathing halos) is what made every
+     pan repaint the whole room. It used to park only while
+     the camera moved (.camera-moving), so each TV walk-up
+     began and ended with a full-room repaint: the hitch, and
+     the order text ghosting double while the new raster
+     caught up. Now the budget never changes between the
+     first and last frame of a trip — travel is transform
+     only, one TV surface, no paint toggles. Materials,
+     geometry and painted shadows stay; only the blend/blur/
+     filter passes and ambient opacity animations go. This
+     file loads last, so these rules win over the theme.
+     ============================================================== */
+  @media (min-aspect-ratio:1001/1000) and (min-height:521px){
+    .hall::after,.hall-vignette{display:none}
+    /* Grain layers go entirely, and every infinite ambient
+       animation stops: steam, menu pulse and window light sat
+       inside the preserve-3d walls, so the whole back/left wall
+       repainted every frame — at rest and all through a TV
+       walk-up, the subtle stop-and-go. Static wisps/ring/light
+       read the same; travel is transform-only. */
+    .back-bg::after,.side-bg::after{display:none}
+    .steam i{animation:none;opacity:.6}
+    .stand .pulse{animation:none;opacity:.4}
+    .left-wall .side-bg::after{animation:none}
+    /* Room layers promoted once, before any tap: rasterised at
+       rest, then only composited by transform while travelling.
+       Laptop only — the phone keeps its flat single layer. */
+    .room,.table-room{will-change:transform}
+    .wicker::after,.globes i::after{animation:none;will-change:auto}
+    .neon{animation:none;will-change:auto;
+      text-shadow:0 0 6px rgba(232,170,255,.9),0 0 18px rgba(190,96,255,.7),
+        0 0 42px rgba(150,58,235,.45)}
+    .steam i{filter:none}   /* soft gradient edge, no blur pass */
+    .hood,.counter-plant,.fg-table::before,
+    .drink-photo img,.drink-stage::after,
+    .drink-stage .pop-can{filter:none}
+    .chip-btn,.arrow,.toast,.hint{
+      -webkit-backdrop-filter:none;backdrop-filter:none}
+    .chip-btn,.arrow{background:rgba(16,10,5,.88)}
+    .toast{background:rgba(22,14,7,.94)}
+    /* One TV surface, steady paint: height is the only thing
+       that ever transitions (Expand), the shadow never
+       animates, and hovering mid-approach cannot repaint it.
+       The focus ring stays for keyboard users. */
+    .tv{transition:height .75s cubic-bezier(.3,.85,.25,1);
+      box-shadow:inset 0 1px 0 rgba(255,232,196,.30),
+        inset 0 0 0 1px rgba(160,200,230,.10),0 16px 28px rgba(8,4,1,.6)}
+    .tv:hover{box-shadow:inset 0 1px 0 rgba(255,232,196,.30),
+      inset 0 0 0 1px rgba(160,200,230,.10),0 16px 28px rgba(8,4,1,.6)}
+    /* No cold-air wash fading in over the shelves while you
+       approach the fridge — it flattened the cavity and
+       repainted every drink mid-trip. */
+    .fridge-interior::after{display:none}
+  }
+
+  /* Phone: the same budget all the time, not just while moving.
+     (06-phone-layout.css asks for some of this, but the theme layer
+     loads after it and repaints backdrop blur back on; here,
+     loading last, it stays off.) Materials and layout are
+     untouched — only blend/blur/filter passes and ambient
+     animation go, so the room still reads semi-realistic. */
+  @media (max-aspect-ratio:1/1), (min-aspect-ratio:1/1) and (max-height:520px){
+    .hall::after,.back-bg::after,.side-bg::after,
+    .panel::before,.cover-inner::before{display:none}
+    .chip-btn,.arrow,.toast,.hint{-webkit-backdrop-filter:none;backdrop-filter:none}
+    .chip-btn,.arrow{background:rgba(16,10,5,.88)}
+    .toast{background:rgba(22,14,7,.94)}
+    .hood,.counter-plant,.fg-table::before,
+    .drink-photo img,.drink-stage::after,.drink-stage .pop-can,
+    .item .photo img,.item .photo.pop-photo img,.style-chip img{filter:none}
+    .steam{visibility:hidden}
+    .stand .pulse{animation:none;opacity:0}
+    .wicker::after,.globes i::after,.neon,.left-wall .side-bg::after{animation:none}
+    .neon{text-shadow:0 0 8px rgba(232,170,255,.8)}
+    /* Cover arrives already in focus on a phone: a full-screen
+       blur animation over the curtain is the layer that came
+       back unpainted after a menu/TV round trip. */
+    .focus{animation:none;filter:none;transform:none}
+    .hint{animation:none}
+  }
+
+  /* ==============================================================
+     PARKED LAYERS — once the curtain has left, it leaves the
+     paint tree too (visibility after its travel), instead of
+     two full-height masked/gradient layers sitting off-screen
+     compositing over the hall forever. Same for the hall dim
+     once it has faded, and the curtain folds while shut.
+     ============================================================== */
+  .half{transition:transform 1.05s cubic-bezier(.3,.7,.3,1),visibility 0s}
+  .stage.open .half{visibility:hidden;transition:transform 1.05s cubic-bezier(.3,.7,.3,1),visibility 0s linear 1.1s}
+  .half::after,.half::before{visibility:hidden}
+  .stage.peek .half::after,.stage.peek .half::before,
+  .stage.open .half::after,.stage.open .half::before{visibility:visible}
+  .hall-dim{transition:opacity .95s ease,visibility 0s}
+  .stage.open .hall-dim{visibility:hidden;transition:opacity .95s ease,visibility 0s linear .95s}
+
+  /* ==============================================================
+     PHONE PAINT BUDGET, ROUND TWO — the room is oversized on a
+     phone (back wall 168vw x 198vw in preserve-3d), so every
+     gradient layer and blurred shadow on it is rasterised at
+     several times the screen. Same materials, same geometry,
+     fewer stacked passes: fine repeating grain/stripes go,
+     blurred shadows become the borders/edges already there,
+     and the full-screen vignette layer goes (the top/bottom
+     chrome gradients keep the mood). Laptop keeps the finish.
+     ============================================================== */
+  @media (max-aspect-ratio:1/1), (min-aspect-ratio:1/1) and (max-height:520px){
+    .hall-vignette{display:none}
+    .steam,.stand .pulse,.globes i::after{display:none}
+    /* Back wall + side walls in ONE painted layer. The flat
+       phone room has no side planes, so the walls are painted
+       into the back-bg edges: the same cream tile with an
+       orange top band on both sides, mirrored, each ending in
+       a hard corner line against the orange back wall. No
+       green grass band on the phone; the laptop keeps its
+       real grass mural. No extra DOM layers, no clip-paths —
+       the whole room stays a single raster the camera can
+       scale without tearing (see flat room). */
+    .back-bg{background:
+      linear-gradient(180deg,#b96f2a 0 11%,transparent 11%) left top/24% 100% no-repeat,
+      repeating-linear-gradient(0deg,rgba(122,104,80,.30) 0 2px,transparent 2px 30px) left top/24% 100% no-repeat,
+      repeating-linear-gradient(90deg,rgba(122,104,80,.22) 0 2px,transparent 2px 36px) left top/24% 100% no-repeat,
+      linear-gradient(90deg,#cdbb98 0,#e7dbc4 16%,#a55e20 23.5%,#6e3c10 24%,transparent 24.4%),
+      linear-gradient(180deg,#b96f2a 0 11%,transparent 11%) right top/24% 100% no-repeat,
+      repeating-linear-gradient(0deg,rgba(122,104,80,.30) 0 2px,transparent 2px 30px) right top/24% 100% no-repeat,
+      repeating-linear-gradient(90deg,rgba(122,104,80,.22) 0 2px,transparent 2px 36px) right top/24% 100% no-repeat,
+      linear-gradient(270deg,#cdbb98 0,#e7dbc4 16%,#a55e20 23.5%,#6e3c10 24%,transparent 24.4%),
+      radial-gradient(ellipse 62% 42% at 50% 16%,rgba(255,216,152,.30),transparent 62%),
+      linear-gradient(180deg,#bd7430,#a55e20 58%,#8a4c16)}
+    /* Ceiling: the theme layer had repainted over the phone
+       ceiling with six gradients; three read the same */
+    .ceiling{background:
+      radial-gradient(circle 14px at 24% 42%,#fff3da 0 42%,rgba(255,210,140,.35) 72%,transparent 78%),
+      radial-gradient(circle 14px at 76% 42%,#fff3da 0 42%,rgba(255,210,140,.35) 72%,transparent 78%),
+      linear-gradient(0deg,#7a4a1e,#4a2c12 72%,#2e1c0c)}
+    /* Floor: planks + end joints + shade, no fine grain pass.
+       Board/joint geometry untouched, so floor, skirting and
+       tile stay in step exactly as before. */
+    .floor{background:
+      linear-gradient(180deg,rgba(0,0,0,.6),transparent 26%,rgba(255,190,120,.12) 62%,rgba(0,0,0,.45)),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 2px,rgba(255,220,170,.07) 2px 3px,transparent 3px 126px),
+      repeating-linear-gradient(90deg,#4c331d 0 2px,#5d4126 2px 56px,#543a20 56px 58px,#6b4a2b 58px 112px);
+      background-size:100% 100%,100% 126px,112px 100%;
+      background-position:0 0,0 0,center top}
+    /* Counter slats at the coarser module, one shade pass */
+    .counter-front,.counter-return-front{
+      background:
+        linear-gradient(180deg,rgba(20,12,6,.9) 0 12px,rgba(110,240,160,.5) 12px 15px,transparent 30px),
+        linear-gradient(90deg,rgba(0,0,0,.26),transparent 24%,rgba(255,220,170,.15) 50%,transparent 76%,rgba(0,0,0,.28)),
+        repeating-linear-gradient(90deg,#dcb57f 0 7px,#b98d55 7px 9px,#e9c98f 9px 16px,#a87c4c 16px 18px)}
+    .counter-return-side,.counter-left-side{
+      background:
+        linear-gradient(180deg,rgba(20,12,6,.9) 0 12px,rgba(110,240,160,.35) 12px 15px,transparent 30px),
+        repeating-linear-gradient(90deg,#c9a468 0 7px,#a87c4c 7px 9px,#d9b57e 9px 16px,#96703f 16px 18px)}
+    /* Brushed-metal micro-stripes -> plain metal gradient */
+    .hood{background:linear-gradient(180deg,#b9bcc0,#8d9096 55%,#6f7278)}
+    .steel{background:linear-gradient(100deg,#9aa0a6,#c6c9cd 38%,#878d94 62%,#b4b8bd)}
+    .steel::after{display:none}
+    /* Blurred shadows are the priciest raster on the room;
+       borders, outlines and the LED already draw these edges */
+    .globes i,.stand,.tv,.pos,.counter-steamer,.counter-pot,
+    .counter-top::after,.counter-return-top::after,
+    .counter-return-top::before{box-shadow:none}
+    .stand{transition:none}   /* menu-away hides/shows instantly, no fade ghost */
+    .tv{transition:height .75s cubic-bezier(.3,.85,.25,1)}
+    /* Table: solid edge shadow only, no blurred halo, and the
+       plain wood top instead of repeating ring gradients */
+    .table .top{background:
+      radial-gradient(ellipse 62% 56% at 42% 36%,rgba(255,222,170,.42),transparent 70%),
+      linear-gradient(180deg,#a8703a,#7d4f22);
+      box-shadow:0 18px 0 -4px #5d3a18}
+    .stage.menu-on-table .table .top{
+      box-shadow:0 18px 0 -4px #5d3a18,0 0 0 4px rgba(232,134,46,.75)}
+    .table .top{transition:none}
+    /* Menu scroll: cards keep border/background, drop shadows */
+    .item,.style-chip,.panel-head h2{box-shadow:none;text-shadow:none}
+    .detail-card{box-shadow:0 18px 36px rgba(0,0,0,.6),
+      inset 0 1px 0 rgba(255,240,210,.16)}
+    .fly-menu{box-shadow:0 18px 36px rgba(0,0,0,.65)}
+    .clear-card{box-shadow:none}
+    /* Cover name glow is a text-shadow over two curtain halves */
+    .cover-name{text-shadow:none}
+  }
+
+  /* Parked-layer transitions must not outrank reduced motion */
+  @media (prefers-reduced-motion:reduce){
+    .half,.stage.open .half,.hall-dim,.stage.open .hall-dim{
+      transition-duration:.01s;transition-delay:0s}
+  }
+
+  /* ==============================================================
+     PHONE FLAT ROOM — structural fix for the phone video:
+     missing menus/TV/plant popping in, duplicated stretched
+     cover text, curtain strips, menu/TV ghosts, blank cards.
+     Cause: an oversized preserve-3d room (168vw x 198vw wall)
+     plus cloned curtain halves, a flying card, and stacked
+     opacity/filter transitions — more composited layers than
+     the phone GPU could rasterise, so tiles arrived late,
+     torn, or twice. Rounds one/two only trimmed paint passes.
+     Now the phone room is flat 2D: same composition, materials
+     and counter/TV/table, drawn with clip-paths instead of 3D
+     planes. The signature animation stays, on a cheaper
+     mechanism: transform-only travel (curtain halves parting;
+     menu card stand -> table -> panel; the spring camera
+     walking to the TV, the flat room as one layer plus a
+     small counter/table depth drift), inactive layers parked
+     with visibility/display. Laptop keeps the 3D room.
+     ============================================================== */
+  @media (max-aspect-ratio:1/1), (max-height:520px){
+    /* No 3D anywhere on the phone. The camera transforms the
+       SCENE (05-hall-camera.js) — walls, shell and table in
+       one composited layer, so the TV walk-up scales a single
+       raster instead of two room layers tearing apart into
+       ghost tiles; only the counter/table get a small extra
+       transform inside it for depth. Overflow visible lets
+       the scaled room run past the scene box; .hall still
+       clips to screen. */
+    .scene{perspective:none;overflow:visible}
+    /* Constant promotion once the cover has settled: scene,
+       counter and table layers are rasterised before the first
+       TV tap and stay promoted at rest and in motion alike, so
+       the approach never pays a layer-creation pop. The counter
+       and table are the differential depth cue renderCam moves
+       against the wall (05-hall-camera.js). */
+    .stage.open:not(.cover-moving) .scene,
+    .stage.open:not(.cover-moving) .counter{will-change:transform}
+    .stage.open:not(.cover-moving) .fg-table{will-change:transform,opacity}
+    .counter,.fg-table{transform-origin:50% 100%}
+    .room,.back-wall,.counter,.fridge{transform-style:flat}
+    .left-wall,.right-wall,.fridge,.steam,.stand .pulse,
+    .hall-dim,.hall-vignette,.lid{display:none}
+    .look-bar .arrow,.look-bar .dots,.view-name{display:none}
+    .stage.open .hall-bar,.stage.open .look-bar{animation:none}
+    .chip-btn,.arrow,.toast,.hint{box-shadow:none}
+
+    /* Flat room, a little wider than the screen so the small
+       head-turn pan never shows an edge */
+    .back-wall{
+      left:-8%;width:116%;top:9.5%;height:64.5%;margin-left:0;
+      transform:none;
+    }
+    .back-bg::before{transform:none;height:5%}
+    .ceiling,.floor{
+      left:-8%;width:116%;margin-left:0;transform:none;
+    }
+    .ceiling{
+      top:0;height:11%;
+      clip-path:polygon(0 0,100% 0,94% 100%,6% 100%);
+    }
+    .floor{
+      top:71.5%;height:28.5%;
+      clip-path:polygon(6% 0,94% 0,100% 100%,0 100%);
+    }
+    .globes{left:11%;width:37%;top:1%;height:15%;transform:none}
+    /* Taller screen than the old 21.5%: at phone aspect the
+       header + two-row footer (sized in cqw, off the width)
+       ate the whole short screen and the order list collapsed
+       to a sliver. At 29.5% the list keeps several lines in
+       view, and Expand still grows it both ways from centre. */
+    .tv{
+      left:53.5%;width:34.5%;top:1.2%;--tv-h:29.5%;
+      transform:none;transform-origin:center center;transition:none;
+    }
+    .tv::before{box-shadow:none}
+    .tv.bump{animation:none}
+    /* Footer can never overlap itself: on the phone the totals
+       get a reserved full-width row of their own (label left,
+       amount right, nothing can slide under them) and the
+       three controls sit in their own row underneath —
+       expand at the left, Clear and Copy at the right. The
+       one-row footer squeezed the totals column until the
+       amounts ran under the buttons. */
+    .tv-foot{
+      display:grid;align-items:center;
+      grid-template-columns:auto 1fr auto auto;
+      grid-template-areas:"total total total total" "expand . clear copy";
+      column-gap:1.8cqw;row-gap:1.7cqw;padding:1.9cqw 3.2cqw 2.5cqw;
+    }
+    .tv-total{grid-area:total;min-width:0}
+    .tv-expand{grid-area:expand;justify-self:start}
+    .tv-clear{grid-area:clear}
+    .tv-copy{grid-area:copy}
+    .tv-sum{gap:1.2cqw;font-size:3.3cqw;letter-spacing:.05em}
+    .tv-sum span{white-space:nowrap}
+    .tv-sum.grand{font-size:4.8cqw}
+    .tv-copy,.tv-clear,.tv-expand{
+      font-size:3.5cqw;letter-spacing:.04em;padding:1.45cqw 2.2cqw;
+    }
+    .tv-head{padding:2.4cqw 4cqw .9cqw}
+    .tv-head h3{font-size:5.6cqw}
+    .tv-head .count{font-size:4.8cqw}
+    .tv-line{gap:1.6cqw;padding:1.25cqw 0}
+    .tv-line .name{font-size:4cqw}
+    .tv-line .unit{font-size:3.3cqw}
+    .tv .qty button{width:6.8cqw;height:6.8cqw}
+    .tv .qty.included-qty{min-width:0}
+    .tv-line .line-total{min-width:11cqw;font-size:4.3cqw}
+    .hood{left:19%;width:62%;top:14%;height:21%}
+    .steel{left:17%;width:66%;top:35%;height:15%}
+    /* Centred below the pair of menus, like the Order pill
+       below the terminal: stands span 33%–61% (s1 33% + 13.5%
+       wide, s2 47.5%–61%), so their middle is 47%, and they
+       end at 59.5% (bottom:40.5%), so the pill hangs just
+       under them on the counter front. The stands got 20%
+       shorter from the top (height 23% -> 18.4%) with the
+       bottom edge staying on the counter, so the pill keeps
+       following that same bottom edge. Same small dark pill
+       with the orange edge as .pos-hint (11-pay-terminal.css).
+       !important because the label's inline left/top are the
+       laptop spot and would otherwise win. */
+    .menu-tag{
+      left:47% !important;top:calc(59.5% + 6px) !important;
+      transform:translateX(-50%);
+      font-weight:700;letter-spacing:.08em;
+      font-size:clamp(8px,1.6vmin,11px);color:#f4e8d4;
+      background:rgba(16,10,5,.82);border:1px solid rgba(232,134,46,.55);
+      padding:3px 9px;box-shadow:none;
+    }
+    .pos{left:13%;width:10.5%;height:14.5%;bottom:41.5%;box-shadow:none}
+    .stand{
+      /* 20% shorter than the old 23% — they read too tall;
+         bottom stays planted on the counter at 40.5% */
+      width:13.5%;height:18.4%;bottom:40.5%;border:0;
+      padding:0;box-shadow:none;transition:none;
+    }
+    .stand h3{font-size:clamp(9px,3vw,14px);letter-spacing:.01em;margin:6px 5px 5px}
+    .stand i{margin:5px 5px}
+    .stand.s1{left:33%}
+    .stand.s2{left:47.5%}
+    .stand.menu-away{opacity:0;visibility:hidden}   /* spot empty while menu is with you */
+    .straws{left:63.5%;width:2.2%;height:10%;bottom:41%}
+
+    /* Counter: stone top as a flat trapezoid, slatted front
+       below it, curved ends — the same whole counter */
+    .counter{left:9.5%;width:81%;top:57%;height:40%}
+    .counter-return-front,.counter-return-side,
+    .counter-return-top,.counter-left-side{display:none}
+    .counter-top{
+      left:-1%;width:102%;top:0;height:18%;transform:none;
+      clip-path:polygon(2.5% 0,97.5% 0,100% 100%,0 100%);
+      border-radius:0;
+    }
+    .counter-front{
+      left:0;top:18%;width:100%;height:82%;transform:none;
+      border-radius:28px 28px 18px 18px;box-shadow:none;
+    }
+    .counter-steamer{
+      left:6%;bottom:97%;width:14%;height:17%;
+      transform:none;box-shadow:none;
+    }
+    .counter-pot{
+      left:auto;right:5%;bottom:97%;width:17%;height:23%;
+      transform:none;box-shadow:none;
+      /* In front of the grass (below): the flat room has no
+         depth to hide the blade base behind the pot the way
+         the laptop's translateZ does, so paint order does it */
+      z-index:1;
+    }
+    .counter-plant{
+      /* Blade base centred in the pot (pot spans 78%–95%,
+         centre 86.5%; the SVG fan converges just left of its
+         own centre, so left:76.7% lands the roots on 86.5%)
+         and low, at bottom:112%, behind the pot front and
+         its pebble rim (rim top ~122.5%) — the blades emerge
+         from inside the middle of the pot, none rooted on
+         its front face, same as the laptop */
+      left:76.7%;bottom:112%;width:20%;transform:scaleX(.75);
+    }
+
+    /* Table: one flat oval layer in the scene. Walking to the
+       TV it drifts/scale against the wall (renderCam depth
+       cue) while fading out where it stands, and fades back
+       in late in the retreat — transitions at the end of this
+       file, same as the laptop. */
+    .fg-table{
+      width:118vw;height:24dvh;bottom:5dvh;
+      transform:translateX(-50%);
+    }
+    .fg-table::before{display:none}
+
+    /* Cover curtain, same as the laptop: two opaque halves,
+       each clipping its half of the same 100vw cover, parting
+       from the centre. Transform-only travel — no fold/opacity
+       layers, no eyelids, no mask re-raster (the emblem ships
+       pre-masked with alpha) — and both halves park with
+       visibility once they have left. The hall stays inert
+       until the curtain is fully gone (04-cover-curtain.js). */
+    .half{
+      width:50.5%;
+      transition:transform .85s cubic-bezier(.32,.72,.24,1),visibility 0s;
+    }
+    .half::before,.half::after{display:none}
+    .stage.peek .half{transition-duration:.4s}
+    .stage.peek .half.left{transform:translateX(-13%)}
+    .stage.peek .half.right{transform:translateX(13%)}
+    .stage.open .half{visibility:hidden;
+      transition:transform .85s cubic-bezier(.32,.72,.24,1),visibility 0s linear .9s}
+    .stage.open .half.left{transform:translateX(-103%)}
+    .stage.open .half.right{transform:translateX(103%)}
+    .stage.cover-moving .half,.stage.peek .half{will-change:transform}
+    .cover-inner{width:100vw}
+    .cover-emblem{-webkit-mask-image:none;mask-image:none}
+
+    /* Menu, signature jump kept, mechanism changed: ONE opaque
+       card (the fly-menu, a handful of nodes) travels stand ->
+       table -> full screen on transform alone while the hall
+       sits static; the opaque panel then swaps in on the same
+       frame the card lands, and only then does the hall park.
+       No scrim, no panel slide, no crossfade of hall + menu. */
+    .scrim{display:none}
+    .fly-menu{
+      display:block;contain:layout paint;
+      box-shadow:0 18px 36px rgba(0,0,0,.65);
+    }
+    .panel{transform:none;transition:none;opacity:1;contain:layout}
+    .panel.awaiting{visibility:hidden;pointer-events:none}
+    .panel-body{touch-action:pan-y;overscroll-behavior:contain}
+    /* No content-visibility on dish cards: skipping off-screen
+       cards left their photos blank on the phone (the panel is
+       built hidden, then swapped in, and some phone browsers
+       never marked the skipped cards relevant again). Every
+       card lays out and paints for real; the menu is only a
+       few dozen small cards, so it stays smooth. */
+    .stage.menu-up .scene,.stage.menu-up .hall-bar,
+    .stage.menu-up .look-bar{visibility:hidden}
+  }
+
+  /* Phone sideways: same flat room, wider framing */
+  @media (min-aspect-ratio:1/1) and (max-height:520px){
+    .back-wall{left:-4%;width:108%;top:8%;height:66%}
+    .ceiling,.floor{left:-4%;width:108%}
+    .floor{top:72%;height:28%}
+    .globes{left:28%;width:32%;top:0;height:18%}
+    .tv{left:63%;width:26.5%;top:1%;--tv-h:32%}
+    .hood{left:25%;width:50%;top:16%;height:22%}
+    .steel{left:23%;width:54%;top:38%;height:16%}
+    /* Same below-the-menus pill sideways: stands span
+       37.5%–57.5% here (middle 47.5%) and end at 59%
+       (bottom:41%), so the pill hangs just under them,
+       centred, like Order under the terminal. Stands
+       20% shorter here too (27% -> 21.6%), bottom edge
+       unmoved, so the pill still follows it. */
+    .menu-tag{left:47.5% !important;top:calc(59% + 5px) !important}
+    .counter{left:16%;width:68%;top:56%;height:42%}
+    .pos{left:20%;width:8%;height:16%;bottom:41%}
+    .stand{width:9.5%;height:21.6%;bottom:41%}
+    .stand h3{font-size:11px;margin:5px 5px 4px}
+    .stand i{margin:4px 5px}
+    .stand.s1{left:37.5%}
+    .stand.s2{left:48%}
+    .straws{left:59.5%;bottom:41%}
+    .fg-table{width:72vw;height:36dvh;bottom:3dvh}
+  }
+
+  /* ==============================================================
+     TV MOTION, BOTH SIZES — previous demo's spring camera
+     (05-hall-camera.js), with its continuous chrome/table
+     fades and real-height Expand. Nothing swaps instantly:
+     the look bar fades out as Step back fades in, the Order
+     chip fades away at the TV, the table fades where it
+     stands and back in late in the retreat, and the TV screen
+     grows by real height over .75s both ways from centre
+     — never a scaleY squash. On the phone the paint budget
+     above is constant, so none of this toggles paint passes
+     mid-flight; these are opacity/height transitions on
+     already-promoted layers only.
+     ============================================================== */
+  .tv{transition:height .75s cubic-bezier(.3,.85,.25,1)}
+  .stage.open .look-bar{transition:opacity .3s ease,visibility 0s}
+  .stage.tv-close .look-bar,.stage.fridge-open .look-bar{
+    transition:opacity .3s ease,visibility 0s linear .3s}
+  .stage.tv-close .step-back,.stage.fridge-open .fridge-back{
+    animation:chromeIn .3s ease .05s both}
+  .fg-table{transition:opacity .2s ease,visibility 0s linear 0s}
+  .table-room.table-gone .fg-table{
+    transition:opacity .14s ease-out,visibility 0s linear .14s}
+  #orderBtn{transition:opacity .25s ease,visibility 0s}
+  .stage.tv-close #orderBtn{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .25s ease,visibility 0s linear .25s}
+  .menu-tag{transition:opacity .3s ease}
+  /* No will-change on the laptop room layers: they are already
+     composited 3D layers, and promoting them again at their
+     full oversized raster is what blocked the main thread. */
+
+  /* Reduced motion still wins over every rule above */
+  @media (prefers-reduced-motion:reduce){
+    .tv,.fg-table,.table-room.table-gone .fg-table,
+    .stage.open .look-bar,.stage.tv-close .look-bar,
+    .stage.fridge-open .look-bar,#orderBtn,
+    .stage.tv-close #orderBtn,.menu-tag{
+      transition-duration:.01s;transition-delay:0s}
+    .stage.tv-close .step-back,.stage.fridge-open .fridge-back{
+      animation:none}
+  }

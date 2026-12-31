@@ -1,0 +1,493 @@
+/* ============================================================
+   04-menu-panel.css
+   In simple words: The full-screen menu panel and its dish cards.
+   Careful: Phone card layout is at the end of this file.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ================================================================
+     The menu flies off the counter into your hands and flies
+     back when you put it down. The TV is the opposite: it never
+     opens or moves — you walk closer to it (camera, below).
+     ================================================================ */
+  .scrim{
+    position:absolute;inset:0;z-index:30;background:rgba(5,3,2,.28);
+    opacity:0;pointer-events:none;transition:opacity .4s ease;
+  }
+  .scrim.show{opacity:1;pointer-events:auto}
+  /* The menu is a full page now, edge to edge on phone and
+     laptop alike: the flying card expands until it covers the
+     whole screen, and this panel is exactly that same rectangle,
+     so the hand-off never jumps, shrinks, or recentres. Its size
+     never depends on which menu is open or what is in the order. */
+  .panel{
+    position:absolute;z-index:35;left:0;top:0;
+    width:100%;height:100dvh;max-height:100dvh;
+    display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#241a10,#17100a);
+    border:0;border-radius:0;
+    opacity:0;
+    transition:opacity .35s ease;
+  }
+  .panel.show{opacity:1}
+  .panel.awaiting{opacity:0!important;pointer-events:none;transition:none}
+  .panel[hidden]{display:none}
+
+  /* The menu card itself, mid-flight between counter and hands */
+  .fly-menu{
+    position:absolute;z-index:38;left:0;top:0;overflow:hidden;
+    background:linear-gradient(180deg,#17130f,#100d0a);
+    border:0;outline:0;border-radius:0;
+    box-shadow:none;
+    padding:30px 34px;color:var(--cream);
+    opacity:0;pointer-events:none;
+    transform-origin:center center;
+  }
+  .fly-menu .fly-over{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.3em;
+    text-transform:uppercase;font-size:14px;color:var(--orange);
+  }
+  .fly-menu .fly-title{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;
+    font-size:52px;line-height:1.02;margin:4px 0 20px;
+  }
+  .fly-menu .fly-lines i{display:block;height:7px;border-radius:4px;background:rgba(244,232,212,.5);margin:16px 0}
+  .fly-menu .fly-lines i:nth-child(2){width:82%}
+  .fly-menu .fly-lines i:nth-child(3){width:64%}
+  .fly-menu .fly-lines i:nth-child(4){width:90%}
+  .fly-menu .fly-lines i:nth-child(5){width:54%}
+  .fly-menu .fly-lines i:nth-child(6){width:88%}
+  .fly-menu .fly-lines i:nth-child(7){width:70%}
+  .fly-menu .fly-lines i:nth-child(8){width:94%}
+  .fly-menu .fly-lines i:nth-child(9){width:60%}
+  .fly-menu .fly-foot{
+    margin-top:26px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;
+    letter-spacing:.26em;text-transform:uppercase;font-size:14px;color:var(--cream-dim);
+  }
+
+  .panel-head{
+    flex:none;width:100%;max-width:1280px;margin:0 auto;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    padding:calc(16px + env(safe-area-inset-top,0px)) 22px 6px;
+  }
+  .panel-head .over{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.3em;text-transform:uppercase;
+    font-size:12.5px;color:var(--orange);
+  }
+  .panel-head h2{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;
+    font-size:34px;line-height:1.02;margin-top:2px;
+  }
+  .close-btn{
+    flex:none;width:44px;height:44px;border-radius:50%;font-size:19px;
+    display:grid;place-items:center;padding:0;
+    border:1px solid rgba(244,232,212,.4);background:rgba(244,232,212,.07);color:var(--cream);
+  }
+  /* Inline SVG X (index.html), sized like the old glyph so no
+     fallback font can leave the button blank. */
+  .close-btn svg{width:15px;height:15px;display:block}
+  .close-btn:active{transform:scale(.93)}
+  .panel-body{
+    flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overflow-anchor:none;   /* photos landing never drag the scroll spot */
+    width:100%;max-width:1280px;margin:0 auto;padding:8px 22px 20px;
+    scrollbar-gutter:stable;
+  }
+  .panel-foot{
+    flex:none;width:100%;max-width:1280px;margin:0 auto;
+    padding:12px 22px calc(16px + var(--bottom-pad));
+    border-top:1px solid rgba(244,232,212,.14);
+  }
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    flex:1;min-width:150px;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.15em;text-transform:uppercase;
+    font-size:16px;min-height:50px;padding:12px 20px;border-radius:999px;
+    border:1px solid rgba(244,232,212,.45);background:rgba(8,6,5,.5);color:var(--cream);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.solid{background:var(--red-deep);border-color:var(--red-deep);color:#fff}
+  .btn:disabled{opacity:.4}
+
+  /* Menu items: one consistent photo-card grid on every page of
+     the menu. Every card is the same size whatever dish is in it —
+     fixed photo frame, two reserved lines for the name, a
+     fixed-width price and a fixed-width Add
+     button with its count slot always reserved — so adding a dish
+     or switching cooking style changes text in place and nothing
+     on the page moves, wraps, or jumps. */
+  .menu-sec{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+    font-size:17px;color:var(--orange);margin:22px 0 10px;
+  }
+  .menu-sec:first-child{margin-top:8px}
+  /* Equal rows, equal cards: every row in a section is the
+     height of its tallest card, so photos, names and buttons
+     line up across the whole section on phone and laptop. */
+  .menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;grid-auto-rows:1fr;align-items:stretch}
+  @media (min-width:700px){.menu-grid{grid-template-columns:repeat(3,1fr);gap:16px}}
+  @media (min-width:1180px){.menu-grid{grid-template-columns:repeat(5,1fr)}}
+  .item{
+    display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden;
+    background:rgba(244,232,212,.055);
+    border:1px solid rgba(244,232,212,.16);border-radius:18px;
+  }
+  /* The photo frame owns its size; the picture fills it
+     absolutely, so a photo's own dimensions can never push
+     the name or button around or overlap them. */
+  .item .photo{position:relative;flex:none;width:100%;aspect-ratio:4/3;overflow:hidden;background:#2a1c10;line-height:0}
+  .item .photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+  /* The photo is a button: tap it and the dish flips up bigger
+     with what's inside. It never adds anything by itself. */
+  button.photo{
+    position:relative;display:block;width:100%;padding:0;border:0;
+    cursor:pointer;font:inherit;
+  }
+  button.photo:focus-visible{outline:3px solid var(--orange);outline-offset:-3px}
+  /* Only the five momos with ingredients carry
+     this badge — solid and bright so they stand out at a
+     glance; every other photo has no pill at all. */
+  .photo-pill.ingredients-pill{
+    position:absolute;left:10px;bottom:10px;pointer-events:none;
+    padding:7px 14px;border-radius:999px;
+    background:var(--orange);border:2px solid #fff3df;
+    box-shadow:0 4px 14px rgba(0,0,0,.55);
+    color:#1c1005;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:15px;letter-spacing:.1em;text-transform:uppercase;line-height:1.2;
+  }
+  /* Sauce / salad pickers and chicken-dish cards use the same
+     card anatomy as paid dishes — photo, name, one meta line,
+     then the button row pinned to the bottom — so nothing
+     sits on top of the name. The picked card is ringed. */
+  button.item{font:inherit;color:inherit;text-align:left;width:100%}
+  .item.choice-card.on{border-color:var(--orange);box-shadow:inset 0 0 0 2px var(--orange)}
+  .choice-state{
+    display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:6px 10px;border-radius:999px;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;font-size:15px;text-align:center;line-height:1.15;
+    border:1px solid var(--orange);color:#ffc98a;
+    background:rgba(232,134,46,.16);cursor:pointer;
+  }
+  .choice-state:hover{background:rgba(232,134,46,.3)}
+  .choice-state:active{background:var(--orange);color:#1c1005}
+  .item.choice-card.on .choice-state{background:var(--orange);border-color:var(--orange);color:#1c1005}
+  .item .ask,.detail-buy .ask{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;font-size:16px;color:#ffd9a0;white-space:nowrap;
+  }
+  .item .info{flex:1;min-height:0;display:flex;flex-direction:column;padding:11px 12px 12px}
+  .item .name{
+    font-size:16.5px;font-weight:600;line-height:1.22;overflow-wrap:break-word;
+    min-height:2.44em;   /* always two lines, long name or short */
+  }
+  /* One quiet line under the name: what the price means —
+     complimentary, included in the plate, or the dish picked
+     for the next plate. Reserved height, so cards align. */
+  .item .meta{
+    margin-top:4px;min-height:1.35em;
+    font-size:13.5px;line-height:1.35;color:var(--cream-dim);
+  }
+  .item .buy{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:auto;padding-top:10px;min-height:44px;
+  }
+  /* Pick buttons stack full-width at the card bottom, clear
+     of the name and meta line above them. */
+  .item .buy.choice-buy{flex-direction:column;align-items:stretch}
+  .item .price{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:20px;color:#ffd9a0;
+    white-space:nowrap;min-width:3.1em;font-variant-numeric:tabular-nums;
+  }
+  /* − qty + on every dish card, instead of an Add-only button:
+     plus adds one, minus takes one back off so a dish can be
+     changed without hunting for the TV. Compact, so the price
+     still fits beside it. */
+  .qty-stepper{
+    flex:none;display:inline-flex;align-items:center;height:44px;border-radius:999px;
+    border:1px solid var(--orange);background:rgba(232,134,46,.14);color:#ffc98a;
+    overflow:hidden;
+  }
+  .qty-stepper button{
+    width:38px;height:100%;border:0;background:transparent;color:#ffc98a;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:21px;line-height:1;display:grid;place-items:center;
+  }
+  .qty-stepper button:active:not(:disabled){background:var(--orange);color:#1c1005}
+  .qty-stepper button:disabled{opacity:.3;cursor:default}
+  .qty-stepper b{
+    min-width:28px;text-align:center;font-size:16px;color:var(--cream);
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* Paid items start as one Add item button; once added it
+     becomes the - count + stepper, and at zero it goes back
+     to Add item. Same footprint either way, so no card moves. */
+  .add-item-btn{
+    flex:none;width:104px;height:44px;border-radius:999px;
+    border:1px solid var(--orange);background:rgba(232,134,46,.16);color:#ffc98a;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:16px;letter-spacing:.07em;text-transform:uppercase;
+  }
+  .add-item-btn:hover{background:rgba(232,134,46,.3)}
+  .add-item-btn:active{background:var(--orange);color:#1c1005}
+  .add-item-btn[hidden],.qty-stepper[hidden]{display:none}
+  /* Complimentary sauce / salad: only one of each can be
+     selected, so there is no stepper — one Add button that
+     reads Selected on the chosen card, and tapping another
+     card's Add swaps the selection to it. */
+  .choice-note{color:#fff;font-size:14.5px;margin:-4px 0 12px}
+  .choice-add{
+    width:100%;min-height:46px;border-radius:999px;padding:6px 10px;
+    border:1px solid var(--orange);background:rgba(232,134,46,.16);color:#ffc98a;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:15px;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;
+  }
+  .choice-add:hover{background:rgba(232,134,46,.3)}
+  .choice-add:active{background:var(--orange);color:#1c1005}
+  .item.choice-card.on .choice-add{background:var(--orange);color:#1c1005}
+  .tv .qty button:disabled{opacity:.3;cursor:default}
+  /* Half / Full on the momo card itself — one fixed-height
+     segmented control, so switching size never moves the card */
+  .size-toggle{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px;padding:4px;
+    border:1px solid rgba(244,232,212,.22);border-radius:999px;background:rgba(8,6,5,.45);
+  }
+  .size-toggle button{
+    min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--cream-dim);
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    letter-spacing:.1em;text-transform:uppercase;font-size:14.5px;
+  }
+  .size-toggle button.on{background:var(--orange);color:#1c1005}
+  /* (The stepper's quantity slot is always there, so the card
+     keeps its exact size at 0, 1, or more.) */
+  /* Cooking styles: a fixed grid, never a wrapping row that
+     reflows the dishes below it when a label changes. */
+  .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 4px;grid-auto-rows:1fr;align-items:stretch}
+  @media (min-width:900px){.styles{grid-template-columns:repeat(6,1fr)}}
+  .style-chip{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    font-size:14px;line-height:1.15;padding:0 0 7px;border-radius:14px;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;
+    border:1px solid rgba(244,232,212,.35);background:rgba(8,6,5,.45);color:var(--cream-dim);
+  }
+  .style-chip img{display:block;width:100%;height:58px;object-fit:cover;margin-bottom:6px}
+  .style-chip span{padding:0 6px;text-align:center;min-height:2.3em;display:flex;align-items:center}
+  .style-chip.on{background:var(--orange);border-color:var(--orange);color:#1c1005}
+  .style-chip small{opacity:.85;font-size:.86em;min-height:1.15em}
+  /* Drinks on the phone: Pop / Water / Lassi picked the same way
+     as the cooking styles at the top, so all the drinks are not
+     in one long grid — one group shows at a time under the chips. */
+  .drink-groups{grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+  .drink-groups .style-chip span{min-height:1.3em}
+  .drink-grid[hidden]{display:none}
+  /* Each pop is its own full-can photo, same photo as the
+     fridge — cut out, so no white box, and contain, so the
+     whole can shows top to bottom, never cropped. All five
+     photos share one canvas and can height, so they stand
+     the same size side by side. */
+  .item .photo.pop-photo{
+    display:grid;place-items:center;
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 42%,rgba(255,255,255,.75),transparent 72%),
+      linear-gradient(180deg,#eaf6fb,#c3dfef);
+  }
+  .item .photo.pop-photo{position:relative}
+  .item .photo.pop-photo img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:contain;padding:3px 0;box-sizing:border-box;
+    filter:drop-shadow(0 6px 7px rgba(40,80,110,.35));
+  }
+
+  /* ---- Item detail: tap a photo, the card flips up bigger ----
+     Photo on top, what's inside under it (only where the store
+     lists it), then price with the same Add / stepper as the
+     grid, so ordering works without going back. Tap outside,
+     the x, Back, or Escape closes it. */
+  .item-detail{
+    position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+    padding:18px;background:rgba(5,3,2,.62);perspective:1100px;
+  }
+  .item-detail[hidden]{display:none}
+  .detail-card{
+    position:relative;width:min(92vw,430px);
+    max-height:calc(100dvh - 36px);overflow-y:auto;
+    background:linear-gradient(180deg,#2b1d11,#1a120a);
+    border:1px solid rgba(244,232,212,.32);border-radius:20px;
+    box-shadow:0 34px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,240,210,.16);
+    color:var(--cream);
+  }
+  .item-detail.show .detail-card{animation:detail-flip .45s cubic-bezier(.2,.8,.25,1)}
+  @keyframes detail-flip{
+    from{transform:rotateY(-72deg) scale(.84);opacity:0}
+    to{transform:rotateY(0) scale(1);opacity:1}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .item-detail.show .detail-card{animation:none}
+  }
+  .detail-card .detail-close{position:absolute;top:10px;right:10px;z-index:2;
+    background:#000;border:1px solid rgba(244,232,212,.65);color:#fff;
+    box-shadow:0 8px 18px rgba(0,0,0,.45)}
+  /* The Added toast drops below the detail card instead of
+     covering its Back button. */
+  .stage.detail-open .toast{bottom:calc(18px + var(--bottom-pad))}
+  .detail-photo{aspect-ratio:4/3;overflow:hidden;background:#2a1c10;border-radius:20px 20px 0 0}
+  .detail-photo img{display:block;width:100%;height:100%;object-fit:cover}
+  .detail-photo.pop-photo{
+    position:relative;
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 42%,rgba(255,255,255,.75),transparent 72%),
+      linear-gradient(180deg,#eaf6fb,#c3dfef);
+  }
+  /* Whole can/bottle inside the frame, never cropped: pinned
+     to the frame so the tall cut-out cannot stretch its row */
+  .detail-photo.pop-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:10px 0;box-sizing:border-box}
+  .detail-body{padding:16px 18px 18px}
+  .detail-body h3{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    text-transform:uppercase;font-size:31px;line-height:1.05;margin:0;
+  }
+  .detail-inside{margin-top:10px;font-size:16px;line-height:1.45;color:var(--cream)}
+  .detail-inside .inside-label{
+    display:block;margin-bottom:3px;color:var(--orange);
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:13.5px;letter-spacing:.22em;text-transform:uppercase;
+  }
+  .detail-inside .inside-note{color:var(--cream-dim);font-size:14.5px}
+  /* Estimated calories: detail card only, always labelled
+     as an approximate estimate. */
+  .detail-calories{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .calories-badge{
+    padding:6px 13px;border-radius:999px;
+    background:rgba(232,134,46,.18);border:1.5px solid var(--orange);
+    color:#ffd9a0;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:16px;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;
+    font-variant-numeric:tabular-nums;
+  }
+  .calories-serving{color:var(--cream);font-size:14.5px}
+  .calories-note{flex-basis:100%;color:var(--cream-dim);font-size:13px}
+  .detail-style-note{margin-top:12px;color:var(--cream-dim);font-size:14.5px}
+  .detail-buy{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:16px;min-height:48px;
+  }
+  .detail-buy .price{
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:24px;color:#ffd9a0;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .detail-buy .add-item-btn{width:128px;height:48px}
+  .detail-buy .qty-stepper{height:48px}
+  .detail-buy .choice-add{flex:1}
+  .detail-buy .choice-add.on{background:var(--orange);color:#1c1005}
+  /* Chicken dish in the detail card: one full-width choice
+     button, like picking steamed or fried. */
+  .detail-buy .choice-state{flex:1;min-height:48px}
+  .detail-buy .choice-state.on{background:var(--orange);border-color:var(--orange);color:#1c1005}
+  .detail-back{width:100%;margin-top:14px}
+  /* Extra Sauce button carries words, not just Add item */
+  .extra-sauce-btn{width:auto;min-width:132px;padding:0 14px}
+  /* Extra Sauce flavour pop-up: the six complimentary flavours,
+     each $0.99 with its own Add / stepper. Same flip card as
+     the item detail, rows instead of one big photo. */
+  .extra-sauce-note{margin-top:8px;color:var(--cream-dim);font-size:15px;line-height:1.45}
+  .extra-sauce-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .extra-sauce-row{
+    display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;
+    padding:8px;border-radius:14px;
+    background:rgba(244,232,212,.055);border:1px solid rgba(244,232,212,.16);
+  }
+  .extra-sauce-row img{
+    display:block;width:56px;height:42px;object-fit:cover;border-radius:9px;background:#2a1c10;
+  }
+  .extra-sauce-info{min-width:0}
+  .extra-sauce-info .name{font-size:16px;font-weight:600;line-height:1.22;overflow-wrap:break-word}
+  .extra-sauce-info .meta{margin-top:2px;font-size:13.5px;color:var(--cream-dim)}
+  .extra-sauce-row .extra-sauce-add{width:76px}
+  .extra-sauce-row .add-item-btn[hidden],.extra-sauce-row .qty-stepper[hidden]{display:none}
+
+  /* Narrow phone: price above a full-width Add, inside the same
+     fixed card — side by side would clip on a two-column card. */
+  @media (max-width:560px){
+    .panel-head,.panel-body,.panel-foot{padding-left:16px;padding-right:16px}
+    .menu-grid{gap:10px}
+    .item .info{padding:10px 11px 11px}
+    /* Three reserved name lines on a two-column phone card:
+       the longest names wrap to three, and reserving them
+       keeps every name, meta line and button in its own
+       slot — no overlap, no clipped third line. */
+    .item .name{font-size:15px;min-height:3.66em}
+    .item .meta{font-size:13px}
+    .item .buy{flex-direction:column;align-items:stretch;gap:6px}
+    .item .price{font-size:19px;line-height:1.1}
+    .qty-stepper{display:flex;width:100%}
+    .qty-stepper button{flex:1}
+    .add-item-btn{width:100%}
+    .choice-state,.choice-add{width:100%;white-space:normal;text-align:center}
+    .extra-sauce-row{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:7px}
+    .extra-sauce-row img{width:44px;height:33px}
+    .extra-sauce-row .extra-sauce-add{width:68px}
+    .extra-sauce-row .qty-stepper button{width:34px}
+  }
+
+  /* Detail-card close stays black on hover too (01-foundation.css
+     would otherwise wash it pale under the pointer). */
+  @media (hover:hover) and (pointer:fine){
+    .detail-card .detail-close:hover{background:#000}
+  }
+
+  /* Phone only (same phone test as isPhone() in
+     05-hall-camera.js): no big orange Ingredients badge —
+     09-menu-cards.js / 10-item-details.js / 11-adding-and-fridge-shelves.js does not build it for the phone menu, and
+     this keeps it gone if a laptop-built card is ever shown
+     at a phone size. Tapping the photo or the card opens
+     ingredients/calories, like the fridge drinks. While a
+     finger is down, 09-menu-cards.js / 10-item-details.js / 11-adding-and-fridge-shelves.js marks ONLY the one card
+     under that finger (.touching): it grows a touch and its
+     edge lights white, so you feel the touch. Dragging to
+     scroll keeps that card lit while it travels with the
+     finger; the light leaves only when the finger leaves
+     the card, and lifting the finger clears it. The panel,
+     the grid and every other card stay exactly as they are.
+     Laptop keeps the badge and none of this. */
+  @media (max-aspect-ratio:1/1), (max-height:520px){
+    .photo-pill.ingredients-pill{display:none}
+    .menu-grid .item{
+      cursor:pointer;position:relative;
+      transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+    }
+    .menu-grid .item.touching{
+      transform:scale(1.02);z-index:2;
+      border-color:rgba(255,255,255,.95);
+      box-shadow:0 0 0 1px rgba(255,255,255,.85),
+        0 0 14px rgba(255,255,255,.32);
+    }
+    button.photo::after{
+      content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+      opacity:0;transition:opacity .18s ease;
+      background:radial-gradient(ellipse 78% 62% at 50% 42%,
+        rgba(255,196,110,.34),rgba(255,170,70,.12) 62%,transparent 82%);
+      box-shadow:inset 0 0 0 2px rgba(232,134,46,.85),
+        inset 0 0 22px rgba(255,170,70,.4);
+    }
+    .item .photo img{transition:transform .18s ease}
+    /* Touch cue is the white edge on the one card above —
+       no warm wash over its photo while the finger is down.
+       Keyboard focus keeps the warm cue. */
+    button.photo:focus-visible::after{opacity:1}
+    button.photo:focus-visible img{transform:scale(1.045)}
+  }
+  @media (max-aspect-ratio:1/1) and (hover:hover) and (pointer:fine),
+         (max-height:520px) and (hover:hover) and (pointer:fine){
+    .menu-grid .item:hover button.photo::after{opacity:1}
+    .menu-grid .item:hover .photo img{transform:scale(1.045)}
+  }
+  @media (max-aspect-ratio:1/1) and (prefers-reduced-motion:reduce),
+         (max-height:520px) and (prefers-reduced-motion:reduce){
+    button.photo::after,.item .photo img,.menu-grid .item{transition:none}
+    button.photo:focus-visible img,
+    .menu-grid .item:hover .photo img,
+    .menu-grid .item.touching{transform:none}
+  }

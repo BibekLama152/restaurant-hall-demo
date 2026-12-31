@@ -1,0 +1,95 @@
+/* ============================================================
+   01-foundation.css
+   In simple words: Colours, reset, focus ring and the full-screen stage. Everything else builds on this.
+   Careful: Change colours here first.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ============ Palette ============ */
+  :root{
+    /* Colour */
+    --black:#080605;
+    --cream:#f4e8d4;
+    --cream-dim:#cdbb9e;
+    --red:#e2544e;
+    --red-deep:#c93a34;   /* white text on this passes 4.5:1 */
+    --orange:#e8862e;
+    --focus-ring:#8fd0ff;
+    --surface-chip:rgba(8,6,5,.78);
+    --line-soft:rgba(244,232,212,.45);
+    /* Type */
+    --font-body:"Barlow",system-ui,sans-serif;
+    --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+    --text-micro:11px;
+    --text-small:13.5px;
+    --track-wide:.14em;
+    --track-wider:.26em;
+    /* Spacing + shape */
+    --space-1:6px;
+    --space-2:10px;
+    --space-3:14px;
+    --space-4:22px;
+    --space-5:30px;
+    --radius-pill:999px;
+    --radius-card:18px;
+    --radius-chip:22px;
+    /* Motion */
+    --motion-fast:.15s;
+    --motion-base:.3s;
+    --ease-out:cubic-bezier(.3,.7,.3,1);
+    --bottom-pad:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* This is a room you touch, not a document: dragging across the
+     TV, menus, or walls must never highlight text like a page of
+     writing, and a long press must not pop the copy callout.
+     Copying still works where it is meant to — the TV's Copy
+     button writes the order to the clipboard itself. */
+  *,*::before,*::after{
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;-webkit-user-drag:none;
+  }
+  /* No Android text autosizing: it inflates some menu-card text
+     blocks and not others, which jumbled names over buttons on
+     the phone. Text renders at the sizes the CSS asks for. */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--black);color:var(--cream);
+    font-family:var(--font-body);
+    overflow:hidden;touch-action:manipulation;
+  }
+  button{font-family:inherit;cursor:pointer}
+  button:focus-visible,[role="button"]:focus-visible,a:focus-visible{
+    outline:3px solid var(--focus-ring);outline-offset:2px;
+  }
+  .hall:focus{outline:none}   /* programmatic landing spot, not a control */
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  @media (hover:hover) and (pointer:fine){
+    .chip-btn:hover,.arrow:hover,.close-btn:hover,.btn:hover{background:rgba(244,232,212,.16)}
+    .btn.solid:hover{background:#d6453f}
+    .qty-stepper button:hover:not(:disabled){background:rgba(232,134,46,.3)}
+    .style-chip:hover{border-color:rgba(244,232,212,.7);color:var(--cream)}
+    .tv .qty button:hover,.tv-copy:hover,.tv-clear:hover,.tv-expand:hover{background:rgba(143,208,255,.32)}
+    .hint:hover{background:rgba(244,232,212,.14)}
+  }
+  /* Fixed one-screen stage: the 3D room and curtain halves extend
+     past the edges, and nothing may scroll the document to them. */
+  .stage{position:fixed;inset:0;height:100dvh;width:100%;overflow:hidden;overflow:clip;background:var(--black)}
+
+  /* Step-closer control for the fridge / TV / pay terminal: a
+     transparent button laid over the glass, sibling to the real
+     controls inside (never their parent, so nothing interactive
+     nests). JS hides it once you are close and the inside
+     controls go live. It paints nothing; only its focus ring
+     shows, drawn inside the glass edge. */
+  .approach-btn{
+    position:absolute;inset:0;z-index:30;width:100%;height:100%;
+    background:transparent;border:0;border-radius:inherit;
+    padding:0;cursor:pointer;transform:translateZ(2px);
+  }
+  .approach-btn:focus-visible{
+    outline:3px solid var(--focus-ring);outline-offset:-3px;
+  }
+  .approach-btn[hidden]{display:none}

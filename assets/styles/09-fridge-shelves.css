@@ -1,0 +1,226 @@
+/* ============================================================
+   09-fridge-shelves.css
+   In simple words: Final fridge shelf layout: one drink per section.
+   Careful: Shelf contents are built in 11-adding-and-fridge-shelves.js.
+   Styles load in number order from index.html. Later files
+   deliberately override earlier ones, so keep that order.
+   ============================================================ */
+
+/* ---- Fridge, clean cavity (owner's sketch): one drink per
+         section, Add above it, name and price below the shelf
+         line. The shelves sit recessed inside the box (07
+         bridges frame to shelves with real cavity walls); here
+         each section is shaded like the inside of that box —
+         back wall bright in the middle, side walls and the
+         underside of the shelf above falling into shadow, and
+         every shelf a slab with a top surface receding to the
+         back wall and a front edge with thickness. Nothing
+         crowded, no repeated can rows, no label on a drink. ---- */
+  .fridge-interior{
+    /* Back wall of the cavity: bright where the light lands,
+       falling off into the corners, with panel seams — a wall
+       inside a box, not a flat white screen. The inset shadows
+       are the frame lip and cavity walls shading the shelves. */
+    background:
+      radial-gradient(ellipse 72% 46% at 50% 30%,rgba(255,255,255,.75),transparent 72%),
+      linear-gradient(90deg,rgba(28,56,80,.72),transparent 17%,transparent 83%,rgba(28,56,80,.72)),
+      linear-gradient(180deg,rgba(255,255,255,.55),transparent 10%,transparent 84%,rgba(28,56,80,.6)),
+      repeating-linear-gradient(90deg,transparent 0 24.8%,rgba(90,125,150,.2) 24.8% calc(24.8% + 2px),transparent calc(24.8% + 2px) 49.8%,rgba(90,125,150,.34) 49.8% calc(49.8% + 2px),transparent calc(49.8% + 2px)),
+      linear-gradient(180deg,#e8f0f4,#c9dae6 55%,#9fb9cc);
+    /* Edge shading stays inside the frame lip: the old deep
+       side shadows ran ~40px in from each edge and ate the
+       outer drink columns up close, so the screen read as
+       wider than the cabinet and cut off at the right. */
+    box-shadow:0 0 0 7px #20202c,
+      inset 0 0 0 2px rgba(255,255,255,.4),
+      inset 26px 0 26px -14px rgba(26,54,78,.8),
+      inset -26px 0 26px -14px rgba(26,54,78,.8),
+      inset 0 34px 36px -16px rgba(26,54,78,.75),
+      inset 0 -36px 40px -18px rgba(36,72,100,.7);
+  }
+  /* Up close the view name would sit over the fridge — it
+     gives way, Back and Order stay. (Same at the TV, where
+     it would sit on the screen.) */
+  .view-name{transition:opacity .25s ease,visibility 0s}
+  .stage.fridge-open .view-name,.stage.tv-close .view-name{
+    opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+  /* No light box across the top of the fridge: the shelves
+     run right up to the cabinet frame instead. Drinks,
+     cavity and taps are untouched. (The fridge only shows
+     in laptop mode; the phone room hides it.) */
+  .fridge-light{display:none}
+  .drink-shelf{
+    gap:0;padding:0;border-bottom:0;box-shadow:none;background:none;
+  }
+  .drink-card{
+    border:0;border-radius:0;box-shadow:
+      inset 30px 0 34px -18px rgba(34,68,95,.72),
+      inset -30px 0 34px -18px rgba(34,68,95,.72),
+      inset 0 26px 28px -16px rgba(34,68,95,.68);
+    overflow:hidden;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 46%,rgba(100,135,160,.18) 46% calc(46% + 2px),transparent calc(46% + 2px)),
+      linear-gradient(90deg,rgba(52,88,116,.34),transparent 22%,transparent 78%,rgba(52,88,116,.34)),
+      linear-gradient(180deg,rgba(255,255,255,.55),rgba(206,224,236,.5) 70%,rgba(164,192,212,.9));
+  }
+  /* The divider between the two sections is a wall of the
+     cavity, lit on one face and shadowed on the other. */
+  .drink-card + .drink-card{
+    border-left:3px solid rgba(70,108,138,.65);
+    box-shadow:
+      inset 34px 0 36px -18px rgba(30,62,88,.82),
+      inset -30px 0 34px -18px rgba(34,68,95,.72),
+      inset 0 26px 28px -16px rgba(34,68,95,.68);
+  }
+  .drink-top{
+    position:relative;z-index:3;
+    flex:none;display:flex;justify-content:center;align-items:center;
+    padding:.26em .5em 0;min-height:1.85em;
+  }
+  .drink-top .drink-add-main{width:76%;height:1.58em;font-size:1.02em;
+    box-shadow:0 .22em .4em rgba(70,45,15,.38)}
+  .drink-top .drink-stepper{width:92%;height:1.58em;
+    box-shadow:0 .22em .4em rgba(70,45,15,.38)}
+  .drink-stage{
+    position:relative;flex:1;min-height:0;display:flex;
+    align-items:flex-end;justify-content:center;margin-top:-.22em;
+    /* Shadow of the shelf above falls across the top of this
+       section; the sides fall off toward the cavity walls. */
+    background:
+      linear-gradient(180deg,rgba(34,68,95,.55),transparent 32%),
+      linear-gradient(90deg,rgba(34,68,95,.42),transparent 24%,transparent 76%,rgba(34,68,95,.42));
+  }
+  .drink-stage::before{ /* contact shadow where the drink meets
+       the shelf, spilling a little toward you */
+    content:"";position:absolute;z-index:2;left:50%;bottom:.4em;
+    width:66%;height:.55em;transform:translateX(-50%);pointer-events:none;
+    background:radial-gradient(ellipse 50% 50% at 50% 50%,
+      rgba(16,42,64,.68),rgba(16,42,64,.3) 55%,transparent 72%);
+  }
+  .drink-stage::after{ /* the shelf itself: a slab with a top
+       surface receding to the back wall (the trapezoid) and a
+       front edge with thickness below it, casting its shadow
+       on the name/price rail underneath */
+    content:"";position:absolute;left:0;right:0;bottom:0;height:1.4em;
+    clip-path:polygon(7% 0,93% 0,100% 54%,100% 100%,0 100%,0 54%);
+    background:linear-gradient(180deg,
+      #ffffff 0%,#dcecf4 24%,#a9c6d8 52%,
+      #eef6fa 56%,#7fa3ba 64%,#466a84 100%);
+  }
+  .drink-stage .pop-can{
+    position:relative;z-index:1;height:94%;width:56%;object-fit:contain;
+    object-position:center bottom;margin-bottom:.54em;
+  }
+  /* Lassi has no cut-out, so the whole photo fills its section
+     edge to edge like a menu card — no floating square photo
+     with cavity showing around it. The shelf slab still runs
+     across its foot, Add above, name/price rail below. */
+  .drink-stage.lassi-stage{padding:0;margin-top:-.22em}
+  .drink-stage .drink-photo{
+    position:relative;inset:auto;z-index:1;flex:none;width:100%;height:100%;
+    margin:0;border-radius:0;overflow:hidden;box-shadow:none;
+  }
+  .drink-stage .drink-photo img{object-position:center 36%}
+  /* Name and price together below the shelf line, like the
+     sketch's $ under it — that is what leaves the drink room
+     to stand tall in its section instead of squashing flat.
+     Every drink is named here, pop and water included, so no
+     label has to sit on the drink itself. */
+  .drink-rail{
+    position:relative;z-index:2;
+    flex:none;display:flex;flex-direction:row;align-items:baseline;
+    justify-content:space-between;gap:.3em;
+    padding:.28em .7em .34em;margin:0;
+    border-top:2px solid rgba(62,98,128,.55);
+    background:linear-gradient(180deg,rgba(52,88,116,.28),rgba(255,255,255,.35) 38%,rgba(190,212,228,.55));
+    box-shadow:inset 0 .3em .35em -.18em rgba(30,62,88,.65);
+  }
+  .drink-name{
+    min-width:0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;
+    font-size:.76em;letter-spacing:0;font-weight:700;line-height:1.05;color:#102b3a;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .drink-price-below{
+    flex:none;
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;
+    font-size:.92em;line-height:1;color:#102b3a;letter-spacing:.02em;
+  }
+
+  /* Symmetric rail padding: the old extra right inset squeezed
+     the right column until "Banana Lassi" truncated. */
+  /* Outer rail edges clear the cavity walls; inner edges give
+     the name its room back. */
+  .drink-card:first-child .drink-rail{padding-left:1.05em;padding-right:.45em}
+  .drink-card + .drink-card .drink-rail{padding-left:.45em;padding-right:1.05em}
+
+  /* Tap a drink to view it: the photo, name and price are one
+     button under the separate Add / stepper. No light or glow
+     box over the drink on hover, tap or focus — the drink
+     itself just grows a touch, so it reads as clickable
+     without a lit rectangle over the shelf. */
+  .drink-view{
+    position:relative;flex:1;min-height:0;width:100%;
+    display:flex;flex-direction:column;
+    padding:0;border:0;background:transparent;
+    font:inherit;color:inherit;text-align:inherit;
+    cursor:pointer;pointer-events:none;   /* live only stepped up */
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stage.fridge-open .drink-view{pointer-events:auto}
+  .drink-view .pop-can,.drink-view .drink-photo img{
+    transition:transform .18s ease;
+  }
+  .drink-view .pop-can{transform-origin:center bottom}
+  .drink-view .drink-photo img{transform-origin:center 42%}
+  @media (hover:hover) and (pointer:fine){
+    .stage.fridge-open .drink-view:hover .pop-can,
+    .stage.fridge-open .drink-view:hover .drink-photo img{transform:scale(1.045)}
+  }
+  .stage.fridge-open .drink-view:active .pop-can,
+  .stage.fridge-open .drink-view:active .drink-photo img{transform:scale(1.025)}
+  .stage.fridge-open .drink-view:focus-visible{
+    outline:2px solid rgba(232,134,46,.9);outline-offset:-2px}
+  .stage.fridge-open .drink-view:focus-visible .pop-can,
+  .stage.fridge-open .drink-view:focus-visible .drink-photo img{transform:scale(1.045)}
+  @media (prefers-reduced-motion:reduce){
+    .drink-view .pop-can,
+    .drink-view .drink-photo img{transition:none}
+    .stage.fridge-open .drink-view:hover .pop-can,
+    .stage.fridge-open .drink-view:hover .drink-photo img,
+    .stage.fridge-open .drink-view:active .pop-can,
+    .stage.fridge-open .drink-view:active .drink-photo img,
+    .stage.fridge-open .drink-view:focus-visible .pop-can,
+    .stage.fridge-open .drink-view:focus-visible .drink-photo img{transform:none}
+  }
+  /* The drink detail card sits over the hall (the menu's own
+     card lives inside the menu panel); the Added toast still
+     lands above it. */
+  .fridge-detail{z-index:37}
+
+  /* Drink detail card, 40% smaller: 92vw/430px becomes
+     55vw/258px, and everything inside scales with it so the
+     name, calorie badge, price and Add never clip or wrap
+     into each other. The menu's dish card keeps its size. */
+  .fridge-detail .detail-card{
+    width:min(55.2vw,258px);border-radius:14px;
+    max-height:calc(100dvh - 36px - var(--bottom-pad));
+  }
+  .fridge-detail .detail-photo{border-radius:14px 14px 0 0}
+  .fridge-detail .detail-photo.pop-photo img{padding:6px 0}
+  .fridge-detail .detail-body{padding:11px 13px 13px}
+  .fridge-detail .detail-body h3{font-size:20px}
+  .fridge-detail .detail-inside{margin-top:7px;font-size:13.5px;line-height:1.4}
+  .fridge-detail .detail-inside .inside-label{font-size:11.5px}
+  .fridge-detail .detail-inside .inside-note{font-size:12.5px}
+  .fridge-detail .detail-calories{margin-top:8px;gap:5px 8px}
+  .fridge-detail .calories-badge{padding:4px 10px;font-size:12.5px}
+  .fridge-detail .calories-serving{font-size:12.5px}
+  .fridge-detail .calories-note{font-size:11.5px}
+  .fridge-detail .detail-buy{margin-top:11px;min-height:40px}
+  .fridge-detail .detail-buy .price{font-size:18px}
+  .fridge-detail .detail-buy .add-item-btn{width:94px;height:40px;font-size:13px}
+  .fridge-detail .detail-buy .qty-stepper{height:40px}
+  .fridge-detail .detail-back{margin-top:10px;min-height:40px;
+    padding:8px 14px;font-size:13px}
+  .fridge-detail .detail-close{width:36px;height:36px;font-size:15px;
+    top:8px;right:8px}

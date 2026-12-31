@@ -1,0 +1,32 @@
+name: Unzip site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archive
+        run: |
+          unzip -o restaurant-hall-demo.zip
+          rm restaurant-hall-demo.zip
+          rm -rf __MACOSX
+          if [ ! -f index.html ]; then
+            dir=$(find . -mindepth 2 -maxdepth 2 -name index.html -not -path './.github/*' | head -n 1 | xargs -r dirname)
+            if [ -n "$dir" ] && [ "$dir" != "." ]; then
+              cp -a "$dir"/. .
+              rm -rf "$dir"
+            fi
+          fi
+          ls -la
+      - name: Commit extracted site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract restaurant hall demo site"
+          git push

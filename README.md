@@ -54,3 +54,8 @@ Plain HTML, CSS, and JavaScript. No framework and no build step.
 
 To run it, open `index.html` in a browser, or serve the folder with
 any static host.
+
+
+## Project case study
+
+See [docs/PROJECT-CASE-STUDY.md](docs/PROJECT-CASE-STUDY.md) for my QA/design role, testing method, bugs found, and fixes.
